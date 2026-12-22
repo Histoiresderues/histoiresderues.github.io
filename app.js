@@ -19,7 +19,7 @@ async function addressSuggestions(q,seq){try{const results=await addressLookup(q
 let addressMarker;function clearAddressMarker(){if(addressMarker){addressMarker.remove();addressMarker=null}}function selectAddress(f){if(!map)return;searchSeq++;$('suggestions').replaceChildren();$('mapsearch').value=f.properties.label;syncSearchClear();const [lng,lat]=f.geometry.coordinates;const street=f.properties.street||f.properties.name||'';const r=rues.find(x=>norm(x.nom)===norm(street)&&x.cartographie);highlighted=r?.id_rue||null;if(r&&$('mapsector').value&&!r.secteurs.includes($('mapsector').value))$('mapsector').value='';if(!addressMarker)addressMarker=L.marker([lat,lng]).addTo(map);addressMarker.setLatLng([lat,lng]);map.setView([lat,lng],18);refreshMap();$('mapstatus').textContent=''}
 function syncSearchClear(){$('mapsearch-clear').hidden=!$('mapsearch').value;}
 $('mapsearch-clear').onclick=()=>{$('mapsearch').value='';suggest();};$('mapsearch').oninput=suggest;$('mapsearch').addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();const q=$('mapsearch').value.trim();if(/^\d/.test(q)){clearTimeout(searchTimer);addressSuggestions(q,++searchSeq);return}const r=filter(q,$('mapsector').value).find(r=>r.cartographie);if(r&&q){$('suggestions').replaceChildren();$('mapsearch').value=r.nom;syncSearchClear();locate(r)}});$('fiche').addEventListener('close',()=>{ficheRequest++});$('close').onclick=()=>$('fiche').close();$('visited').onchange=()=>{if(!selected)return;if($('visited').checked)favorites.add(selected.id_rue);else favorites.delete(selected.id_rue);saveFavorites()};$('locate').onclick=()=>{$('fiche').close();locate(selected)};$('export').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({version:6,contributionAwards:hdrContributionAwards,personalPoints:[...hdrPersonalPoints],personalPhotos:[...hdrPersonalPhotos],awards:hdrAwards,favorites:[...favorites],readStories:[...hdrReadStories],profile:hdrProfile,visited:[...visited],edited:[...hdrEdited],highest:hdrHighest})],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='hdr-progression.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('import').onchange=async e=>{try{if(!e.target.files[0])return;const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.visited)||!d.visited.every(x=>typeof x==='string')||(d.profile!=null&&!hdrValidProfile(d.profile))||(d.edited!=null&&(!Array.isArray(d.edited)||!d.edited.every(x=>typeof x==='string'))))throw Error();const different=d.profile&&hdrProfile&&d.profile.id!==hdrProfile.id;const msg=different?`Cette sauvegarde appartient au profil ${d.profile.name}. Remplacer le profil ${hdrProfile.name} et sa progression ? Les points et photos locaux ne seront pas transférés.`:d.profile?`Importer la progression de ${d.profile.name} ? Elle remplacera les rues et statistiques sauvegardées actuelles.`:'Ancienne sauvegarde sans prénom : remplacer la progression actuelle en conservant ton profil ?';if(confirm(msg)){if(d.profile)hdrSetProfile(d.profile);visited=new Set(d.visited);favorites=new Set(Array.isArray(d.favorites)?d.favorites.filter(x=>typeof x==='string'):[]);localStorage.setItem("hdr-favorites-v1",JSON.stringify([...favorites]));hdrRestoreRead(d.readStories);restoreDashboard({...d,edited:d.edited||[],highest:Number.isInteger(d.highest)?d.highest:-1});save()}}catch(err){alert('Import impossible : fichier invalide ou stockage indisponible.')}finally{e.target.value=''}};tab('carte');
-async function load(p){const r=await fetch(p);if(!r.ok)throw Error(p+' : '+r.status);return r.json()}(async()=>{try{[rues,geo,arr]=await Promise.all(['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson'].map(load));byId=new Map(rues.map(r=>[r.id_rue,r]));render();stats();hdrSyncSectors();if(typeof renderInfos==='function')renderInfos();if(!window.L){$('mapstatus').textContent='Impossible de charger Leaflet.';return}initHDRMap();if(typeof renderInfos==='function')renderInfos()}catch(e){$('mapstatus').textContent='Erreur de chargement des données : '+e.message;$('count').textContent=e.message}})();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
+async function load(p){const r=await fetch(p);if(!r.ok)throw Error(p+' : '+r.status);return r.json()}(async()=>{try{[rues,geo,arr]=await Promise.all(['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson'].map(load));byId=new Map(rues.map(r=>[r.id_rue,r]));render();stats();hdrSyncSectors();if(typeof renderInfos==='function')renderInfos();if(!window.L){$('mapstatus').textContent='Impossible de charger Leaflet.';return}initHDRMap();if(typeof renderInfos==='function')renderInfos()}catch(e){$('mapstatus').textContent='Erreur de chargement des données : '+e.message;$('count').textContent=e.message}})();
 
 function hdrGpsError(e){const code=e?.code;return ({1:'GPS (1) : autorisation refusée. Vérifie les réglages de localisation du site et de Safari.',2:'GPS (2) : position indisponible sur cet appareil.',3:'GPS (3) : délai de localisation dépassé.'})[code]||'GPS : '+(e?.message||'service indisponible.');}
 let hdrGpsRequest=0;
@@ -113,3 +113,65 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 // Use the measured layout viewport in iOS standalone, without subtracting safe areas twice.
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
+
+// V1.11.5 — ask before activating an already installed update; never reload
+// the application automatically while the player is editing a contribution.
+(function hdrUpdatePrompt(){
+ if(!('serviceWorker' in navigator))return;
+ const sw=navigator.serviceWorker,banner=$('hdr-update-banner'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later');
+ let reg=null,candidate=null,dismissed=null,requested=false,lastCheck=0,updateTimer=null,reloading=false;
+ const watched=new WeakSet();
+ function resetNotice(message){status.textContent=message;now.disabled=false;later.disabled=false;}
+ function showWaiting(worker){
+  if(!worker||!sw.controller||worker.state==='redundant'||worker.state==='activated')return;
+  if(candidate!==worker){candidate=worker;dismissed=null;resetNotice('Prête à être installée.');}
+  if(dismissed!==worker)banner.hidden=false;
+ }
+ function syncWaiting(){
+  if(!reg||requested||reloading)return;
+  if(reg.waiting){showWaiting(reg.waiting);return}
+  if(candidate&&(candidate.state==='activated'||candidate.state==='redundant')){
+   candidate=null;banner.hidden=true;
+  }
+ }
+ function watch(worker){
+  if(!worker||watched.has(worker))return;
+  watched.add(worker);
+  const check=()=>{if(worker.state==='installed'&&sw.controller)setTimeout(()=>{if(reg?.waiting===worker||worker.state==='installed')showWaiting(worker)},0);else syncWaiting()};
+  worker.addEventListener('statechange',check);check();
+ }
+ function checkUpdate(force=false){
+  if(!reg||document.hidden||navigator.onLine===false||requested||reloading)return;
+  syncWaiting();if(!force&&Date.now()-lastCheck<30000)return;lastCheck=Date.now();
+  reg.update().then(syncWaiting).catch(()=>{}); // offline/temporary failures do not disrupt exploration
+ }
+ function reloadOnce(){
+  if(reloading)return;reloading=true;clearTimeout(updateTimer);location.reload();
+ }
+ sw.addEventListener('controllerchange',()=>{if(requested)reloadOnce();else syncWaiting()});
+ later.onclick=()=>{dismissed=candidate;banner.hidden=true;};
+ now.onclick=()=>{
+  if(requested||reloading)return;
+  if(navigator.onLine===false){resetNotice('Reconnecte-toi à Internet pour actualiser.');return}
+  if(document.querySelector('dialog[open]')||window.hdrDrawingLayer||(typeof busy!=='undefined'&&busy)||document.querySelector('#poi-form button[type=submit]:disabled,#photo-form button[type=submit]:disabled,#migrate-pois:disabled')){
+   resetNotice('Termine d’abord ton action en cours.');return
+  }
+  const worker=reg?.waiting||(candidate?.state==='installed'?candidate:null);
+  if(!worker){reloadOnce();return}
+  requested=true;now.disabled=true;later.disabled=true;status.textContent='Mise à jour en cours…';
+  // If activation completes before controllerchange (or another tab initiated
+  // it), this explicit click still permits a single reload.
+  worker.addEventListener('statechange',()=>{if(requested&&worker.state==='activated')reloadOnce()});
+  try{worker.postMessage({type:'HDR_ACTIVATE_UPDATE'});
+   updateTimer=setTimeout(()=>{if(requested&&!reloading){requested=false;resetNotice('Actualisation non confirmée. Réessaie.')}},15000);
+  }catch(e){requested=false;resetNotice('Actualisation indisponible. Réessaie.')}
+ };
+ sw.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+  reg=registration;reg.addEventListener('updatefound',()=>watch(reg.installing));watch(reg.installing);syncWaiting();
+  checkUpdate(true);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+  window.addEventListener('pageshow',()=>checkUpdate());
+  window.addEventListener('online',()=>checkUpdate(true));
+  setInterval(()=>checkUpdate(),180000);
+ }).catch(console.warn);
+})();

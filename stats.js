@@ -32,7 +32,35 @@ const hdrAwardNames=['Louvre','Bourse','Temple','Hôtel-de-Ville','Panthéon','L
 const hdrAwardOrigins=['l’ancien palais royal du Louvre','la Bourse de Paris','l’ancien enclos du Temple','l’Hôtel de Ville de Paris','le Panthéon','le palais et le jardin du Luxembourg','le palais Bourbon','le palais de l’Élysée','l’Opéra','l’ancien entrepôt des douanes','l’ancien faubourg de Popincourt','l’ancien quartier de Reuilly','la manufacture des Gobelins','l’Observatoire de Paris','l’ancienne commune de Vaugirard','l’ancienne commune de Passy','l’ancienne commune des Batignolles-Monceau','la butte Montmartre','les hauteurs des Buttes-Chaumont','l’ancien hameau de Ménilmontant'];
 function hdrCleanAwards(a){const seen=new Set();return (Array.isArray(a)?a:[]).filter(v=>v&&Number.isInteger(v.n)&&v.n>=1&&v.n<=20&&typeof v.date==='string'&&Number.isFinite(Date.parse(v.date))&&!seen.has(v.n)&&seen.add(v.n)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));}
 let hdrAwardQueue=[],hdrSectorsConfirmed=false;
-function hdrUpdateAwards(sectors){if(hdrSectorsConfirmed){for(const x of sectors){if(x.t>0&&x.n===x.t&&!hdrAwards.some(a=>a.n===x.i)){const a={n:x.i,date:new Date().toISOString()};hdrAwards.push(a);hdrAwardQueue.push(a);hdrStore()}}}const el=$('award-collection');if(!el)return;el.replaceChildren();$('award-count').textContent=(hdrAwards.length+hdrContributionAwards.length)+' médaille'+(hdrAwards.length+hdrContributionAwards.length===1?'':'s')+' obtenue'+(hdrAwards.length+hdrContributionAwards.length===1?'':'s');for(const a of [...hdrAwards,...hdrContributionAwards].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))){const b=document.createElement('button');b.type='button';b.className='award-button';b.setAttribute('aria-label',(a.c!=null?hdrContributionDefs[a.c][0]:hdrAwardNames[a.n-1]));const im=document.createElement('img');im.src=a.c!=null?hdrContributionImages[a.c]:hdrAwardImages[a.n-1];im.alt='';b.append(im);b.onclick=()=>hdrShowAward(a,false);el.append(b)}setTimeout(hdrNextAward,0)}
+// Only change presentation: preserve award identifiers, dates, art, and unlock logic.
+function hdrAwardGroups(districts,contributions){
+ const categories=[{key:'district',label:'Arrondissements',items:districts.slice().sort((a,b)=>a.n-b.n)}];
+ for(const [index,key,label] of [[0,'writing','Fiches enrichies'],[1,'points','Points d’intérêt'],[2,'photos','Photographies']]){
+  const items=contributions.filter(a=>hdrContributionDefs[a.c]?.[2]===index).slice().sort((a,b)=>hdrContributionDefs[a.c][1]-hdrContributionDefs[b.c][1]||a.c-b.c);
+  categories.push({key,label,items})
+ }
+ return categories.filter(g=>g.items.length);
+}
+function hdrRenderAwardCollection(){
+ const el=$('award-collection');if(!el)return;el.replaceChildren();
+ const count=hdrAwards.length+hdrContributionAwards.length;
+ $('award-count').textContent=count+' médaille'+(count===1?'':'s')+' obtenue'+(count===1?'':'s');
+ const groups=hdrAwardGroups(hdrAwards,hdrContributionAwards);
+ // A nine-slot maximum accommodates all contribution medals. Very large
+ // district collections wrap within their own family, never scroll sideways.
+ const slots=Math.min(9,Math.max(1,...groups.map(g=>g.items.length)));
+ // All families share aligned columns and the same visual scale.
+ el.style.setProperty('--award-slots',String(slots));
+ for(const g of groups){
+  const row=document.createElement('div');row.className='award-family';row.dataset.family=g.key;row.setAttribute('role','group');row.setAttribute('aria-label',g.label);
+  for(const a of g.items){
+   const b=document.createElement('button');b.type='button';b.className='award-button';b.setAttribute('aria-label',a.c!=null?hdrContributionDefs[a.c][0]:hdrAwardNames[a.n-1]);
+   const im=document.createElement('img');im.src=a.c!=null?hdrContributionImages[a.c]:hdrAwardImages[a.n-1];im.alt='';b.append(im);b.onclick=()=>hdrShowAward(a,false);row.append(b);
+  }
+  el.append(row);
+ }
+}
+function hdrUpdateAwards(sectors){if(hdrSectorsConfirmed){for(const x of sectors){if(x.t>0&&x.n===x.t&&!hdrAwards.some(a=>a.n===x.i)){const a={n:x.i,date:new Date().toISOString()};hdrAwards.push(a);hdrAwardQueue.push(a);hdrStore()}}}hdrRenderAwardCollection();setTimeout(hdrNextAward,0)}
 function hdrShowAward(a,promotion){if(a.c!=null){const v=hdrContributionDefs[a.c];$("award-image").src=hdrContributionImages[a.c];$("award-title").textContent=v[0];$("award-text").textContent="Tu as atteint "+hdrFmt(v[1])+" "+(v[1]===1?["fiche modifiée","point d’intérêt ajouté","photographie publiée"]:["fiches modifiées","points d’intérêt ajoutés","photographies publiées"])[v[2]]+".";$("award-origin").textContent=v[3]||"";$("award-date").textContent="Obtenue le "+new Date(a.date).toLocaleDateString("fr-FR");$("award-heading").textContent=promotion?"Nouvelle médaille !":"";$("award-dialog").showModal();return;}$('award-image').src=hdrAwardImages[a.n-1];$('award-title').textContent=hdrAwardNames[a.n-1];$('award-text').textContent='Tu as découvert l’intégralité des rues du '+a.n+(a.n===1?'er':'e')+' arrondissement de Paris.';$('award-origin').textContent='Cette médaille fait référence à '+hdrAwardOrigins[a.n-1]+'.';$('award-date').textContent='Obtenue le '+new Date(a.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});$('award-heading').textContent=promotion?'Nouvelle médaille !':'';$('award-dialog').showModal()}
 function hdrNextAward(){if(!hdrAwardQueue.length||document.querySelector('dialog[open]'))return;hdrShowAward(hdrAwardQueue.shift(),true)}
 document.addEventListener('DOMContentLoaded',()=>{$('award-close').onclick=()=>$('award-dialog').close();for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>setTimeout(hdrNextAward,0))});
