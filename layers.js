@@ -1,7 +1,7 @@
 // HdR — map overlay manager, independent of discovery progress and sector data.
 const HDR_PERSONAL_LAYER_KEY='hdr-personal-layers-v1',HDR_OVERLAY_PREF_KEY='hdr-overlay-preferences-v1';
 const hdrDesktopLayers=matchMedia('(min-width:1000px)');
-let hdrPersonalLayers=hdrRead(HDR_PERSONAL_LAYER_KEY,[]),hdrHistoricalLayers=[],hdrOverlayPrefs=hdrRead(HDR_OVERLAY_PREF_KEY,{})||{},hdrOverlayObjects=new Map(),hdrDrawing=null,hdrLayersInitialized=false;
+let hdrPersonalLayers=hdrRead(HDR_PERSONAL_LAYER_KEY,[]),hdrHistoricalLayers=[],hdrHistoricalSources=[],hdrOverlayPrefs=hdrRead(HDR_OVERLAY_PREF_KEY,{})||{},hdrOverlayObjects=new Map(),hdrDrawing=null,hdrLayersInitialized=false;
 if(!Array.isArray(hdrPersonalLayers))hdrPersonalLayers=[];
 window.hdrDrawingLayer=false;
 const hdrColor=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:'#a1653b';
@@ -16,14 +16,17 @@ function hdrCleanGeoJSON(data,maxPositions=60000){
 }
 function hdrLayerRecord(value,maxPositions){
  if(!value||typeof value.id!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(value.id)||typeof value.name!=='string'||!value.name.trim())throw Error('Nom ou identifiant de filtre invalide.');
- return {id:value.id,name:value.name.trim().slice(0,80),source:String(value.source||'').slice(0,200),color:hdrColor(value.color),geojson:hdrCleanGeoJSON(value.geojson,maxPositions)};
+ return {id:value.id,name:value.name.trim().slice(0,80),source:String(value.source||'').slice(0,200),attribution:String(value.attribution||value.source||'').slice(0,200),note:String(value.note||'').slice(0,260),color:hdrColor(value.color),geojson:hdrCleanGeoJSON(value.geojson,maxPositions)};
 }
 function hdrOverlayKey(group,id){return group+':'+id}
 function hdrEscapeHtml(s){return String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))}
 function hdrApplyOverlay(group,record,enabled){
  if(!map)return;const key=hdrOverlayKey(group,record.id);const old=hdrOverlayObjects.get(key);if(!enabled||(group==='personal'&&!hdrDesktopLayers.matches)){if(old){old.remove();hdrOverlayObjects.delete(key)}return}
  if(old)return;
- const color=hdrColor(record.color);const options={interactive:false,style:{color,weight:3,opacity:.9,fillOpacity:.07,dashArray:group==='historical'?'8 5':null},pointToLayer:(_,latlng)=>L.circleMarker(latlng,{interactive:false,radius:5,color,fillColor:color,fillOpacity:.85,weight:2}),attribution:record.source?hdrEscapeHtml(record.source):undefined};
+ const historical=group==='historical',color=hdrColor(record.color);
+ if(historical&&!map.getPane('hdr-historical')){const pane=map.createPane('hdr-historical');pane.style.zIndex='390';pane.style.pointerEvents='none'}
+ const pane=historical?'hdr-historical':'overlayPane';
+ const options={pane,interactive:false,style:{color,weight:historical?2.7:3,opacity:.92,fillOpacity:historical?.16:.07},pointToLayer:(_,latlng)=>L.circleMarker(latlng,{pane,interactive:false,radius:5,color,fillColor:color,fillOpacity:.85,weight:2}),attribution:record.attribution?hdrEscapeHtml(record.attribution):undefined};
  const layer=L.geoJSON(record.geojson,options).addTo(map);hdrOverlayObjects.set(key,layer);
 }
 function hdrSetOverlay(group,record,enabled){const key=hdrOverlayKey(group,record.id);hdrOverlayPrefs[key]=enabled;try{localStorage.setItem(HDR_OVERLAY_PREF_KEY,JSON.stringify(hdrOverlayPrefs))}catch(e){$('mapstatus').textContent='Préférences de filtres non sauvegardées.'}hdrApplyOverlay(group,record,enabled)}
@@ -32,7 +35,16 @@ function hdrRenderOverlayFilters(){
   root.replaceChildren();if(group==='personal'&&(!hdrDesktopLayers.matches||!items.length))continue;
   const h=document.createElement('h3');h.textContent=title;root.append(h);
   if(!items.length){const p=document.createElement('p');p.textContent='Aucun contour historique installé. Les données géographiques doivent être intégrées au dépôt.';root.append(p);continue}
-  for(const record of items){const label=document.createElement('label'),input=document.createElement('input'),name=document.createElement('span');input.type='checkbox';input.checked=hdrOverlayPrefs[hdrOverlayKey(group,record.id)]===true;input.onchange=()=>hdrSetOverlay(group,record,input.checked);name.textContent=record.name;name.style.color=record.color;label.append(input,name);if(record.source)label.title=record.source;root.append(label);hdrApplyOverlay(group,record,input.checked)}
+  for(const record of items){const label=document.createElement('label'),input=document.createElement('input'),name=document.createElement('span');input.type='checkbox';input.checked=hdrOverlayPrefs[hdrOverlayKey(group,record.id)]===true;input.onchange=()=>hdrSetOverlay(group,record,input.checked);name.textContent=record.name;
+   if(group==='historical'){const swatch=document.createElement('span');swatch.className='hdr-history-swatch';swatch.style.backgroundColor=record.color;swatch.setAttribute('aria-hidden','true');name.className='hdr-history-name';label.append(input,swatch,name)}else{name.style.color=record.color;label.append(input,name)}
+   label.title=[record.note,record.source].filter(Boolean).join(' — ');root.append(label);hdrApplyOverlay(group,record,input.checked)}
+  if(group==='historical'&&hdrHistoricalSources.length){
+   const details=document.createElement('details'),summary=document.createElement('summary');details.className='hdr-history-sources';summary.textContent='Sources et précision des tracés';details.append(summary);
+   const p=document.createElement('p');p.textContent='Les tracés représentent les ouvrages ou leurs restitutions, pas nécessairement les limites administratives de Paris à une date donnée.';details.append(p);
+   for(const record of items){if(!record.note)continue;const line=document.createElement('p'),strong=document.createElement('strong');strong.textContent=record.name+' : ';line.append(strong,document.createTextNode(record.note));details.append(line)}
+   for(const source of hdrHistoricalSources){const p=document.createElement('p'),link=document.createElement('a');link.textContent=source.name;link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';p.append(link,document.createTextNode(' — '+source.license+'. '+source.credit));details.append(p)}
+   root.append(details);
+  }
  }
 }
 function hdrPersonalSave(next){const json=JSON.stringify(next);if(json.length>1250000)throw Error('Trop de données locales : exporte puis retire les filtres inutilisés.');localStorage.setItem(HDR_PERSONAL_LAYER_KEY,json);hdrPersonalLayers=next}
@@ -71,6 +83,8 @@ hdrDesktopLayers.addEventListener?.('change',()=>{if(!hdrDesktopLayers.matches){
 async function hdrInitCustomLayers(){
  if(hdrLayersInitialized)return;hdrLayersInitialized=true;
  hdrPersonalLayers=hdrPersonalLayers.flatMap(value=>{try{return [hdrLayerRecord(value)]}catch{return []}});hdrRenderOverlayFilters();
- try{const res=await fetch('data/contours-historiques.json',{cache:'no-cache'});if(!res.ok)return;const catalog=await res.json();if(catalog.version!==1||!Array.isArray(catalog.layers)||catalog.layers.length>100)throw Error('Catalogue invalide.');const ids=new Set();hdrHistoricalLayers=catalog.layers.map(x=>hdrLayerRecord(x,200000)).filter(x=>{if(ids.has(x.id))return false;ids.add(x.id);return true});hdrRenderOverlayFilters()}catch(e){console.warn('Contours historiques:',e.message)}
+ try{const res=await fetch('data/contours-historiques.json',{cache:'no-cache'});if(!res.ok)return;const catalog=await res.json();if(catalog.version!==1||!Array.isArray(catalog.layers)||catalog.layers.length>100)throw Error('Catalogue invalide.');const ids=new Set();hdrHistoricalLayers=catalog.layers.map(x=>hdrLayerRecord(x,200000)).filter(x=>{if(ids.has(x.id))return false;ids.add(x.id);return true});
+ hdrHistoricalSources=(Array.isArray(catalog.sources)?catalog.sources:[]).slice(0,20).flatMap(source=>{try{const url=new URL(source.url);if(url.protocol!=='https:')return [];return [{name:String(source.name||'Source').slice(0,160),url:url.href,license:String(source.license||'').slice(0,60),credit:String(source.credit||'').slice(0,600)}]}catch{return []}});
+ hdrRenderOverlayFilters()}catch(e){console.warn('Contours historiques:',e.message)}
 }
 if(map)hdrInitCustomLayers();

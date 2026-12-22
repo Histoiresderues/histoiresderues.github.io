@@ -258,3 +258,10 @@ body.map-screen #mapsearch-clear{color:#fff}
  .award-family .award-button img{max-width:60px}
 }
 @media(max-width:380px){#stats .sector-stat{grid-template-columns:minmax(0,48px) minmax(0,1fr) minmax(0,100px)}}
+
+/* V1.11.6 — historical filter legend only; no change to mobile viewport or navigation. */
+#historical-filters .hdr-history-swatch{flex:0 0 15px;width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 1px #14263D30}
+#historical-filters .hdr-history-name{min-width:0;overflow-wrap:anywhere;line-height:1.25;color:#14263D}
+#historical-filters .hdr-history-sources{margin:8px 0 16px;padding:8px 0;border-top:1px solid #dedbd1;border-bottom:1px solid #dedbd1;text-align:left}
+#historical-filters .hdr-history-sources summary{font-size:13px;font-weight:600;cursor:pointer;color:#536477}
+#historical-filters .hdr-history-sources p{line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
