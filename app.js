@@ -114,7 +114,7 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
 
-// V1.11.6 — ask before activating an already installed update; never reload
+// V1.11.6.1 — ask before activating an already installed update; never reload
 // the application automatically while the player is editing a contribution.
 (function hdrUpdatePrompt(){
  if(!('serviceWorker' in navigator))return;

@@ -265,3 +265,8 @@ body.map-screen #mapsearch-clear{color:#fff}
 #historical-filters .hdr-history-sources{margin:8px 0 16px;padding:8px 0;border-top:1px solid #dedbd1;border-bottom:1px solid #dedbd1;text-align:left}
 #historical-filters .hdr-history-sources summary{font-size:13px;font-weight:600;cursor:pointer;color:#536477}
 #historical-filters .hdr-history-sources p{line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+
+/* V1.11.6.1 — the grade name alone fits on one line on the mobile layout. */
+@media(max-width:999px){
+ #stats #grade-name{font-size:var(--hdr-grade-title-size,30px);white-space:nowrap;overflow-wrap:normal;word-break:normal;margin-right:-34px}
+}
