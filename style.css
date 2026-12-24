@@ -266,7 +266,13 @@ body.map-screen #mapsearch-clear{color:#fff}
 #historical-filters .hdr-history-sources summary{font-size:13px;font-weight:600;cursor:pointer;color:#536477}
 #historical-filters .hdr-history-sources p{line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
 
-/* V1.11.6.1 — the grade name alone fits on one line on the mobile layout. */
+/* V1.11.6.2 — the grade name alone fits on one line on the mobile layout. */
 @media(max-width:999px){
  #stats #grade-name{font-size:var(--hdr-grade-title-size,30px);white-space:nowrap;overflow-wrap:normal;word-break:normal;margin-right:-34px}
 }
+
+/* V1.11.6.2 — no mobile dialog entrance transform; the sheet layout is unchanged. */
+@media(max-width:999px){#fiche[open]{animation:none;transform:none}}
+/* If the native modal fails, the non-modal sheet remains visible and closable. */
+#fiche.hdr-fiche-fallback[open]{z-index:11000}
+#map .leaflet-hdr-gps-pane,#map .leaflet-hdr-gps-pane *{pointer-events:none!important}

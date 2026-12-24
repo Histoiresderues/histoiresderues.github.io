@@ -1,5 +1,5 @@
-const CACHE='hdr-v1.11.6.1';
-const shell=['./','./index.html','./style.css?v=1.11.6.1','./app.js?v=1.11.6.1','./admin.js?v=1.11.6.1','./stats.js?v=1.11.6.1','./patrimoine.js?v=1.11.6.1','./infos.js?v=1.11.6.1','./layers.js?v=1.11.6.1','./manifest.json','./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE='hdr-v1.11.6.2';
+const shell=['./','./index.html','./style.css?v=1.11.6.2','./app.js?v=1.11.6.2','./admin.js?v=1.11.6.2','./stats.js?v=1.11.6.2','./patrimoine.js?v=1.11.6.2','./infos.js?v=1.11.6.2','./layers.js?v=1.11.6.2','./manifest.json','./assets/icon-192.png','./assets/icon-512.png'];
 const data=['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson','data/contours-historiques.json'].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell))));
 self.addEventListener('message',e=>{if(e.data?.type==='HDR_ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting())});

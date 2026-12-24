@@ -70,7 +70,7 @@ const hdrContributionImages=["data:image/webp;base64,UklGRt5dAABXRUJQVlA4WAoAAAA
 function hdrUpdateContributionAwards(){const counts=[hdrEdited.size,hdrPersonalPoints.size,hdrPersonalPhotos.size];[17,18,19,...Array.from({length:17},(_,i)=>i)].forEach(c=>{const v=hdrContributionDefs[c];if(counts[v[2]]>=v[1]&&!hdrContributionAwards.some(a=>a.c===c)){const a={c,date:new Date().toISOString()};hdrContributionAwards.push(a);hdrAwardQueue.push(a);hdrStore()}})}
 function hdrRecordContribution(kind,id){if(!id)return;(kind==="photo"?hdrPersonalPhotos:hdrPersonalPoints).add(String(id));hdrStore();stats()}
 
-/* V1.11.6.1 — fit the actual grade name to its available width without affecting desktop. */
+/* V1.11.6.2 — fit the actual grade name to its available width without affecting desktop. */
 (function hdrResponsiveGradeTitle(){
  const title=document.getElementById('grade-name');
  if(!title)return;
