@@ -293,3 +293,8 @@ body.map-screen #mapsearch-clear{color:#fff}
 .success-button:focus-visible{outline:2px solid #D5AE42;outline-offset:2px}
 @media(min-width:1000px){.success-family{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:999px){#stats .award-family .reward-asset{max-width:60px}.success-family{gap:clamp(3px,1vw,6px)}.success-family img{max-height:72px}}
+
+/* V1.11.7.1 — the update notice stays above the existing floating controls. */
+.hdr-update-tools{margin-top:12px;padding-top:10px;border-top:1px solid #dedbd1}
+#hdr-update-check-status{margin:8px 0 0;overflow-wrap:anywhere}
+.hdr-update-banner[hidden]{display:none!important}

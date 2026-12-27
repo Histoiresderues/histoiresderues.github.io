@@ -1,16 +1,48 @@
-const CACHE='hdr-v1.11.7';
-const shell=['./','./index.html','./style.css?v=1.11.7','./app.js?v=1.11.7','./admin.js?v=1.11.7','./successes.js?v=1.11.7','./stats.js?v=1.11.7','./patrimoine.js?v=1.11.7','./infos.js?v=1.11.7','./layers.js?v=1.11.7','./manifest.json','./icon-192.png','./icon-512.png'];
-shell.push(...["./assets/brevets/abreuvoir.webp","./assets/brevets/bastille.webp","./assets/brevets/champs-elysees.webp","./assets/brevets/chat-peche.webp","./assets/brevets/concorde.webp","./assets/brevets/cremieux.webp","./assets/brevets/daumesnil.webp","./assets/brevets/dauphine.webp","./assets/brevets/degres.webp","./assets/brevets/district-01.webp","./assets/brevets/district-02.webp","./assets/brevets/district-03.webp","./assets/brevets/district-04.webp","./assets/brevets/district-05.webp","./assets/brevets/district-06.webp","./assets/brevets/district-07.webp","./assets/brevets/district-08.webp","./assets/brevets/district-09.webp","./assets/brevets/district-10.webp","./assets/brevets/district-11.webp","./assets/brevets/district-12.webp","./assets/brevets/district-13.webp","./assets/brevets/district-14.webp","./assets/brevets/district-15.webp","./assets/brevets/district-16.webp","./assets/brevets/district-17.webp","./assets/brevets/district-18.webp","./assets/brevets/district-19.webp","./assets/brevets/district-20.webp","./assets/brevets/franchisseur.webp","./assets/brevets/lutecien.webp","./assets/brevets/marechal.webp","./assets/brevets/mouffetard.webp","./assets/brevets/paix.webp","./assets/brevets/panoramas.webp","./assets/brevets/place-du-village.webp","./assets/brevets/pont-neuf.webp","./assets/brevets/rivoli.webp","./assets/brevets/saint-jacques.webp","./assets/brevets/transporteur.webp","./assets/brevets/vaugirard.webp","./assets/brevets/vosges.webp"]);
-const data=['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson','data/contours-historiques.json'].map(p=>new URL(p,self.registration.scope).href);
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell))));
-self.addEventListener('message',e=>{if(e.data?.type==='HDR_ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting())});
+const VERSION='1.11.7.1', CACHE='hdr-v'+VERSION;
+const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json'];
+const pins=[...Array.from({length:20},(_,i)=>'district-'+String(i+1).padStart(2,'0')),'abreuvoir','bastille','champs-elysees','chat-peche','concorde','cremieux','daumesnil','dauphine','degres','franchisseur','lutecien','marechal','mouffetard','paix','panoramas','place-du-village','pont-neuf','rivoli','saint-jacques','transporteur','vaugirard','vosges'];
+const extras=['./icon-192.png','./icon-512.png',...pins.map(x=>'./'+x+'.webp')];
+const absolute=p=>new URL(p,self.registration.scope).href;
+const shellURLs=new Set(shell.map(absolute)),extraURLs=new Set(extras.map(absolute));
+const data=['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson','data/contours-historiques.json'].map(absolute);
+const request=p=>new Request(absolute(p),{cache:'reload'});
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const c=await caches.open(CACHE);
+ await c.addAll(shell.map(request));
+ // Missing optional artwork must never stop the service worker from installing.
+ await Promise.allSettled(extras.map(p=>c.add(request(p))));
+})()));
+self.addEventListener('message',e=>{
+ if(e.data?.type==='HDR_GET_VERSION'){if(e.ports?.[0])e.ports[0].postMessage({version:VERSION});return}
+ if(e.data?.type==='HDR_ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting());
+});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  const current=await caches.open(CACHE);
  const previous=(await caches.keys()).filter(k=>k.startsWith('hdr-')&&k!==CACHE).reverse();
  for(const url of data){try{if(await current.match(url))continue;for(const key of previous){const old=await (await caches.open(key)).match(url);if(old&&old.ok){await current.put(url,old);break}}}catch(err){console.warn('Conservation du cache de données',err)}}
- await Promise.all(previous.map(k=>caches.delete(k)));
+ // Keep the most recent prior shell for tabs still running that release.
+ await Promise.all(previous.slice(1).map(k=>caches.delete(k)));
  await self.clients.claim();
 })()));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;
-const isData=data.includes(r.url);const isShell=shell.some(p=>new URL(p,self.registration.scope).href===r.url);if(!isData&&!isShell&&r.mode!=='navigate')return;
-e.respondWith((async()=>{const c=await caches.open(CACHE);try{const response=await fetch(r);if(response.ok&&isData){try{await c.put(r,response.clone())}catch{}}if(response.ok)return response;const old=await c.match(r);return old||response;}catch{ return await c.match(r)||(r.mode==='navigate'?await c.match('./index.html'):null)||Response.error();}})());});
+self.addEventListener('fetch',e=>{
+ const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin)return;
+ // The release manifest and HTML probe must always go to the server.
+ if(u.pathname.endsWith('/version.txt')||u.searchParams.has('hdr-probe'))return;
+ const isData=data.includes(r.url),isShell=shellURLs.has(r.url),isExtra=extraURLs.has(r.url),nav=r.mode==='navigate';
+ if(!isData&&!isShell&&!isExtra&&!nav)return;
+ e.respondWith((async()=>{
+  const c=await caches.open(CACHE);
+  const old=()=>c.match(r);
+  const currentPage=()=>c.match(absolute('./index.html'));
+  if(nav){
+   // A regular launch keeps a coherent installed version. Only a user-approved
+   // update navigation bypasses that cache.
+   if(!u.searchParams.has('hdr-update')){const page=await currentPage();if(page)return page}
+   try{const response=await fetch(r,{cache:'no-store'});if(response.ok)return response;return await currentPage()||response}catch(e){return await currentPage()||Response.error()}
+  }
+  if(isShell||isExtra){const saved=await old();if(saved)return saved}
+  try{const response=await fetch(r);if(response.ok&&(isData||isExtra)){try{await c.put(r,response.clone())}catch(e){}}
+   if(response.ok)return response;return await old()||response;
+  }catch(e){return await old()||Response.error()}
+ })());
+});

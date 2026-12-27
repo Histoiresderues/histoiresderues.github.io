@@ -134,64 +134,129 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
 
-// V1.11.7 — ask before activating an already installed update; never reload
-// the application automatically while the player is editing a contribution.
+// V1.11.7.1 — independent remote version check, including iOS standalone.
 (function hdrUpdatePrompt(){
- if(!('serviceWorker' in navigator))return;
- const sw=navigator.serviceWorker,banner=$('hdr-update-banner'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later');
- let reg=null,candidate=null,dismissed=null,requested=false,lastCheck=0,updateTimer=null,reloading=false;
+ const CURRENT='1.11.7.1', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
+ const banner=$('hdr-update-banner'),title=$('hdr-update-title'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later'),manual=$('hdr-update-check'),manualStatus=$('hdr-update-check-status');
+ let reg=null,available=null,dismissed=null,mode=null,working=false,checking=null,lastCheck=0,navigating=false;
+ const parseVersion=v=>{const m=String(v??'').trim().match(/^v?(\d+(?:\.\d+){2,4})$/i);return m?m[1]:null};
+ function newer(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
+ function busyNow(){return !!(document.querySelector('dialog[open]')||window.hdrDrawingLayer||(typeof busy!=='undefined'&&busy)||document.querySelector('#poi-form button[type=submit]:disabled,#photo-form button[type=submit]:disabled,#migrate-pois:disabled'))}
+ function setNotice(next,heading,message){
+  mode=next;title.textContent=heading;status.textContent=message;
+  now.textContent=next==='installed'?'OK':'Installer la mise à jour';
+  later.hidden=next==='installed';now.disabled=false;later.disabled=false;banner.hidden=false;
+ }
+ function showAvailable(version,force=false){
+  if(!version||!newer(version,CURRENT))return;
+  if(!available||newer(version,available)){available=version;dismissed=null}
+  if(force)dismissed=null;
+  manualStatus.textContent='Version V'+available+' disponible.';
+  if(!working&&!navigating&&dismissed!==available)setNotice('available','Nouvelle mise à jour disponible','V'+available+' est prête à être installée.');
+ }
+ function showInstalled(){
+  if(available||working||navigating)return;
+  setNotice('installed','Mise à jour installée','Tu utilises désormais la V'+CURRENT+'.');
+ }
+ // iOS may activate a waiting worker when all application windows are closed.
+ // Acknowledge the real installed version rather than pretending it is pending.
+ try{
+  const previous=parseVersion(localStorage.getItem('hdr-ui-version-v1'));
+  const hadProfile=!!hdrProfile;
+  if((previous&&newer(CURRENT,previous))||(!previous&&hadProfile))showInstalled();
+  localStorage.setItem('hdr-ui-version-v1',CURRENT);
+ }catch(e){}
+ // Remove the one-time explicit-update URL marker after launch without reloading.
+ try{const u=new URL(location.href);if(u.searchParams.has('hdr-update')){u.searchParams.delete('hdr-update');u.searchParams.delete('hdr-refresh');history.replaceState(null,'',u.href)}}catch(e){}
+ async function remoteRequest(path,param,timeoutMs=8000){
+  const u=new URL(path,location.href);u.searchParams.set(param,Date.now().toString());
+  const c=new AbortController(),timer=setTimeout(()=>c.abort(),timeoutMs);
+  try{const r=await fetch(u,{cache:'no-store',signal:c.signal,credentials:'same-origin'});if(!r.ok)throw Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(timer)}
+ }
+ function workerVersion(worker){
+  if(!worker||typeof MessageChannel==='undefined')return Promise.resolve(null);
+  return new Promise(resolve=>{
+   const channel=new MessageChannel();let finished=false;
+   const finish=v=>{if(finished)return;finished=true;clearTimeout(timer);channel.port1.close();resolve(parseVersion(v))};
+   const timer=setTimeout(()=>finish(null),1500);
+   channel.port1.onmessage=e=>finish(e.data?.version);
+   try{worker.postMessage({type:'HDR_GET_VERSION'},[channel.port2])}catch(e){finish(null)}
+  });
+ }
+ async function inspectWaiting(){
+  if(!reg?.waiting||working||navigating)return;
+  const v=await workerVersion(reg.waiting);if(v&&newer(v,CURRENT))showAvailable(v);
+ }
  const watched=new WeakSet();
- function resetNotice(message){status.textContent=message;now.disabled=false;later.disabled=false;}
- function showWaiting(worker){
-  if(!worker||!sw.controller||worker.state==='redundant'||worker.state==='activated')return;
-  if(candidate!==worker){candidate=worker;dismissed=null;resetNotice('Prête à être installée.');}
-  if(dismissed!==worker)banner.hidden=false;
- }
- function syncWaiting(){
-  if(!reg||requested||reloading)return;
-  if(reg.waiting){showWaiting(reg.waiting);return}
-  if(candidate&&(candidate.state==='activated'||candidate.state==='redundant')){
-   candidate=null;banner.hidden=true;
-  }
- }
- function watch(worker){
-  if(!worker||watched.has(worker))return;
-  watched.add(worker);
-  const check=()=>{if(worker.state==='installed'&&sw.controller)setTimeout(()=>{if(reg?.waiting===worker||worker.state==='installed')showWaiting(worker)},0);else syncWaiting()};
-  worker.addEventListener('statechange',check);check();
- }
+ function watch(worker){if(!worker||watched.has(worker))return;watched.add(worker);worker.addEventListener('statechange',()=>{if(worker.state==='installed')setTimeout(inspectWaiting,0)});if(worker.state==='installed')inspectWaiting()}
  function checkUpdate(force=false){
-  if(!reg||document.hidden||navigator.onLine===false||requested||reloading)return;
-  syncWaiting();if(!force&&Date.now()-lastCheck<30000)return;lastCheck=Date.now();
-  reg.update().then(syncWaiting).catch(()=>{}); // offline/temporary failures do not disrupt exploration
+  if(document.hidden||working||navigating)return Promise.resolve();
+  if(navigator.onLine===false){if(force)manualStatus.textContent='Hors connexion : vérification indisponible.';return Promise.resolve()}
+  if(checking)return checking;
+  if(!force&&Date.now()-lastCheck<15000)return Promise.resolve();
+  lastCheck=Date.now();if(force){dismissed=null;manualStatus.textContent='Vérification en cours…';manual.disabled=true}
+  // The text file is always fetched from the network and never from the service-worker cache.
+  checking=(async()=>{
+   try{const raw=await remoteRequest('./version.txt','hdr-check');const v=parseVersion(raw);if(!v)throw Error('Version invalide');
+    if(newer(v,CURRENT))showAvailable(v,force);
+    else if(available)showAvailable(available,force);
+    else manualStatus.textContent='V'+CURRENT+' : application à jour.';
+   }catch(e){if(!available)manualStatus.textContent='Vérification indisponible. Réessaie plus tard.';else showAvailable(available,force)}
+   finally{checking=null;manual.disabled=false}
+  })();
+  if(reg){reg.update().then(inspectWaiting).catch(()=>{})}
+  return checking;
  }
- function reloadOnce(){
-  if(reloading)return;reloading=true;clearTimeout(updateTimer);location.reload();
+ function fail(message){working=false;now.disabled=false;later.disabled=false;status.textContent=message}
+ function freshNavigation(target){
+  if(navigating)return;
+  if(busyNow()){fail('Termine d’abord ton action en cours.');return}
+  navigating=true;
+  const u=new URL('./',location.href);u.searchParams.set('hdr-update',target);u.searchParams.set('hdr-refresh',Date.now().toString());location.replace(u.href);
  }
- sw.addEventListener('controllerchange',()=>{if(requested)reloadOnce();else syncWaiting()});
- later.onclick=()=>{dismissed=candidate;banner.hidden=true;};
- now.onclick=()=>{
-  if(requested||reloading)return;
-  if(navigator.onLine===false){resetNotice('Reconnecte-toi à Internet pour actualiser.');return}
-  if(document.querySelector('dialog[open]')||window.hdrDrawingLayer||(typeof busy!=='undefined'&&busy)||document.querySelector('#poi-form button[type=submit]:disabled,#photo-form button[type=submit]:disabled,#migrate-pois:disabled')){
-   resetNotice('Termine d’abord ton action en cours.');return
-  }
-  const worker=reg?.waiting||(candidate?.state==='installed'?candidate:null);
-  if(!worker){reloadOnce();return}
-  requested=true;now.disabled=true;later.disabled=true;status.textContent='Mise à jour en cours…';
-  // If activation completes before controllerchange (or another tab initiated
-  // it), this explicit click still permits a single reload.
-  worker.addEventListener('statechange',()=>{if(requested&&worker.state==='activated')reloadOnce()});
-  try{worker.postMessage({type:'HDR_ACTIVATE_UPDATE'});
-   updateTimer=setTimeout(()=>{if(requested&&!reloading){requested=false;resetNotice('Actualisation non confirmée. Réessaie.')}},15000);
-  }catch(e){requested=false;resetNotice('Actualisation indisponible. Réessaie.')}
+ async function activateWaiting(target){
+  const worker=reg?.waiting;if(!worker)return;
+  const v=await workerVersion(worker);if(!v||newer(target,v)||!newer(v,CURRENT))return;
+  // Activation is best-effort. The explicit navigation below can also install
+  // a release in browsers that do not yet have a functioning service worker.
+  await new Promise(resolve=>{
+   let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);worker.removeEventListener('statechange',changed);resolve()};
+   const changed=()=>{if(worker.state==='activated'||worker.state==='redundant')finish()};
+   const timer=setTimeout(finish,3500);worker.addEventListener('statechange',changed);
+   try{worker.postMessage({type:'HDR_ACTIVATE_UPDATE'});changed()}catch(e){finish()}
+  });
+ }
+ later.onclick=()=>{dismissed=available;banner.hidden=true};
+ now.onclick=async()=>{
+  if(working||navigating)return;
+  if(mode==='installed'){banner.hidden=true;mode=null;return}
+  if(!available)return;
+  if(navigator.onLine===false){fail('Reconnecte-toi à Internet pour actualiser.');return}
+  if(busyNow()){fail('Termine d’abord ton action en cours.');return}
+  working=true;now.disabled=true;later.disabled=true;status.textContent='Vérification de la nouvelle version…';
+  let target=available;
+  try{
+   // Avoid reloading into a partially deployed GitHub Pages build.
+   const html=await remoteRequest('./index.html','hdr-probe');
+   if(!html.includes('app.js?v='+target+'"')){fail('La version est encore en cours de déploiement. Réessaie dans quelques instants.');return}
+   status.textContent='Mise à jour en cours…';
+   if(reg){await Promise.race([reg.update().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);await activateWaiting(target)}
+   freshNavigation(target);
+  }catch(e){fail('Actualisation indisponible. Réessaie dans quelques instants.')}
  };
- sw.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
-  reg=registration;reg.addEventListener('updatefound',()=>watch(reg.installing));watch(reg.installing);syncWaiting();
-  checkUpdate(true);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
-  window.addEventListener('pageshow',()=>checkUpdate());
-  window.addEventListener('online',()=>checkUpdate(true));
-  setInterval(()=>checkUpdate(),180000);
- }).catch(console.warn);
+ manual.onclick=()=>checkUpdate(true);
+ // All these entry points also run in standalone mode; none reloads on its own.
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+ window.addEventListener('pageshow',()=>checkUpdate());
+ window.addEventListener('focus',()=>checkUpdate());
+ window.addEventListener('online',()=>checkUpdate(true));
+ setInterval(()=>checkUpdate(),60000);
+ checkUpdate(true);
+ if(sw){
+  sw.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+   reg=registration;reg.addEventListener('updatefound',()=>watch(reg.installing));watch(reg.installing);inspectWaiting();
+   reg.update().then(inspectWaiting).catch(()=>{});
+  }).catch(e=>console.warn('Installation hors connexion indisponible :',e));
+  sw.addEventListener('controllerchange',()=>{if(!working)inspectWaiting()});
+ }
 })();
