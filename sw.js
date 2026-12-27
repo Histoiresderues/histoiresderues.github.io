@@ -1,4 +1,4 @@
-const VERSION='1.11.8', CACHE='hdr-v'+VERSION;
+const VERSION='1.11.8.1', CACHE='hdr-v'+VERSION;
 const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json'];
 const extras=['./icon-192.png','./icon-512.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
