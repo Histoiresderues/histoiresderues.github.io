@@ -136,9 +136,9 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
 
-// V1.11.9 — independent remote version check, including iOS standalone.
+// V1.11.9.1 — independent remote version check, including iOS standalone.
 (function hdrUpdatePrompt(){
- const CURRENT='1.11.9', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
+ const CURRENT='1.11.9.1', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
  const banner=$('hdr-update-banner'),title=$('hdr-update-title'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later'),manual=$('hdr-update-check'),manualStatus=$('hdr-update-check-status');
  let reg=null,available=null,dismissed=null,mode=null,working=false,checking=null,lastCheck=0,navigating=false;
  const parseVersion=v=>{const m=String(v??'').trim().match(/^v?(\d+(?:\.\d+){2,4})$/i);return m?m[1]:null};

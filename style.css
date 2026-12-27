@@ -294,12 +294,12 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(min-width:1000px){.success-family{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:999px){#stats .award-family .reward-asset{max-width:60px}.success-family{gap:clamp(3px,1vw,6px)}.success-family img{max-height:72px}}
 
-/* V1.11.9 — the update notice stays above the existing floating controls. */
+/* V1.11.9.1 — the update notice stays above the existing floating controls. */
 .hdr-update-tools{margin-top:12px;padding-top:10px;border-top:1px solid #dedbd1}
 #hdr-update-check-status{margin:8px 0 0;overflow-wrap:anywhere}
 .hdr-update-banner[hidden]{display:none!important}
 
-/* V1.11.9 — carnet de contribution, uniquement la fenêtre d'édition. */
+/* V1.11.9.1 — carnet de contribution, uniquement la fenêtre d'édition. */
 #editor{box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain}
 #editor .hdr-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #D9D0BF}
 #editor-title{font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);line-height:1.15;margin:6px 0;overflow-wrap:anywhere;min-width:0}
@@ -336,27 +336,26 @@ body.map-screen #mapsearch-clear{color:#fff}
 #infos .infos-kicker{font-size:12px}
 @media(min-width:700px){#editor .hdr-sector-editor{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
-/* V1.11.9 — carnet de création des POI, mêmes codes que le formulaire des rues.
-   Sélecteurs limités au mode création : aucune modification des fiches de POI ouvertes. */
-#poi-dialog:has(#poi-form:not([hidden])){
+/* Carnet des POI : même cadre visuel en création et en consultation. */
+#poi-dialog{
  box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);
  max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;
  border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain
 }
 #poi-form:not([hidden]){min-width:0;padding-top:4px}
-#poi-dialog:has(#poi-form:not([hidden])) .hdr-poi-heading{
+#poi-dialog .hdr-poi-heading{
  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
  padding-bottom:14px;border-bottom:1px solid #D9D0BF
 }
-#poi-dialog:has(#poi-form:not([hidden])) #poi-title{
+#poi-dialog #poi-title{
  font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);line-height:1.15;
  margin:6px 0;padding:0;min-width:0;overflow-wrap:anywhere
 }
-#poi-dialog:has(#poi-form:not([hidden])) #poi-close-top{
+#poi-dialog #poi-close-top{
  position:static;flex:0 0 42px;min-height:42px;width:42px;padding:0;margin:0;
  background:transparent;color:#14263D;border:0;border-radius:50%;font-size:30px;line-height:1
 }
-#poi-dialog:has(#poi-form:not([hidden])) #poi-close-top:focus-visible{
+#poi-dialog #poi-close-top:focus-visible{
  outline:2px solid #597B9F;outline-offset:3px
 }
 #poi-form:not([hidden])>label,#poi-form:not([hidden]) .hdr-poi-photos label{
@@ -400,7 +399,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #poi-form .hdr-poi-actions{display:flex;flex-direction:column;align-items:center;margin-top:18px}
 #poi-form .hdr-poi-actions button[type=submit]{box-sizing:border-box;display:block;width:min(100%,360px);min-height:46px;margin:0;font-weight:600;border-radius:11px}
 #poi-form .hdr-poi-actions button[type=submit]:disabled{opacity:.65}
-#poi-dialog:has(#poi-form:not([hidden])) #poi-close{
+#poi-dialog #poi-close{
  background:transparent;border:0;color:#526579;min-height:42px;font-size:14px;margin:7px auto 0!important
 }
 @media(min-width:700px){#poi-form .hdr-poi-photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -430,7 +429,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(max-width:355px){#editor .hdr-sector-editor{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:700px){#editor .hdr-sector-editor{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
-/* V1.11.9 — formulaire de publication, sans modification de la navigation. */
+/* V1.11.9.1 — formulaire de publication, sans modification de la navigation. */
 #editor .hdr-editor-shared-note{color:#526579;font-size:13px;line-height:1.4;margin:16px 0 8px;text-align:center}
 #poi-form .hdr-poi-photos[data-mode="info"]{grid-template-columns:minmax(0,1fr)}
 #poi-form .hdr-poi-photo-card{min-width:0;box-sizing:border-box;padding:12px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
@@ -442,3 +441,45 @@ body.map-screen #mapsearch-clear{color:#fff}
 #poi-form #poi-rights>span{margin:0;flex:1;min-width:0}
 #poi-form #poi-rights-confirm{appearance:auto;-webkit-appearance:checkbox;accent-color:#14263D;flex:0 0 22px;width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;padding:0;margin:0}
 #poi-form [hidden]{display:none!important}
+
+/* V1.11.9.1 — lecture et édition du patrimoine dans le même carnet que les rues. */
+#poi-content{min-width:0}
+#poi-content:empty{display:none}
+#poi-content .hdr-poi-details{margin:16px 0 12px;padding:15px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
+#poi-content .hdr-poi-kind{display:inline-block;font-size:12px;font-weight:600;line-height:1.35;padding:5px 10px;border-radius:7px;background:#DBE4E9;color:#14263D;margin:0 0 6px}
+#poi-content .hdr-poi-kind[data-kind=photo]{background:#E4E9DF;color:#375943}
+#poi-content .hdr-poi-details .fiche-field{padding:12px 0;border-top:1px solid #E5DED0}
+#poi-content .hdr-poi-details .fiche-field h3{color:#14263D;font-size:15px;line-height:1.35;margin:0 0 7px}
+#poi-content .hdr-poi-details .fiche-field p{font-size:16px;line-height:1.5}
+#poi-content .hdr-poi-author{margin:0;color:#526579;font-size:13px;overflow-wrap:anywhere}
+#poi-content .hdr-poi-locate{display:block;width:100%;margin:12px 0;min-height:44px;background:transparent;color:#14263D;border:1px solid #BCB7A9;border-radius:10px;font-weight:600;text-align:center}
+#poi-content .hdr-poi-gallery{margin:19px 0 0;min-width:0}
+#poi-content .hdr-poi-gallery-title{font-family:Georgia,serif;font-size:23px;margin:0 0 12px;line-height:1.2}
+#poi-content .hdr-poi-gallery figure{margin:0 0 12px;padding:10px;overflow:hidden;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
+#poi-content .hdr-poi-gallery figure img{display:block;width:100%;height:auto;border-radius:8px;object-fit:contain}
+#poi-content .hdr-poi-gallery .photo-compare{padding:10px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
+#poi-content .hdr-poi-gallery button:not(.hdr-heritage-modify):not(.hdr-heritage-delete){min-height:44px;text-align:center}
+#poi-content .hdr-point-actions,#poi-content .hdr-photo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;align-items:start}
+#poi-content .hdr-point-actions button,#poi-content .hdr-photo-actions button{width:100%;min-width:0;min-height:44px;margin:0;text-align:center;padding:9px 5px;font-size:14px;line-height:1.25;border-radius:10px}
+#poi-content .hdr-heritage-modify{background:#14263D;border:1px solid #14263D;color:#FFFDF8;font-weight:600}
+#poi-content .hdr-heritage-delete{background:transparent;border:1px solid #D9D0BF;color:#944D43}
+.hdr-heritage-status{font-size:13px;line-height:1.4;color:#526579;margin:4px 0;overflow-wrap:anywhere;grid-column:1/-1;flex-basis:100%}
+.hdr-heritage-status:empty{display:none}
+#heritage-editor{box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain}
+#heritage-editor .hdr-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #D9D0BF}
+#heritage-editor-title{font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);line-height:1.15;margin:6px 0;overflow-wrap:anywhere;min-width:0}
+#heritage-editor-x{flex:0 0 42px;min-height:42px;width:42px;padding:0;margin:0;background:transparent;color:#14263D;border:0;border-radius:50%;font-size:30px;line-height:1}
+#heritage-editor-fields{min-width:0;padding-top:4px}
+#heritage-editor-fields>label{display:block;color:#14263D;font-size:16px;font-weight:600;line-height:1.3;margin:17px 0}
+#heritage-editor-fields>label>span{display:block;margin:0 0 7px}
+#heritage-editor-fields>label>input,#heritage-editor-fields>label>textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin:0;font:400 16px/1.45 system-ui,sans-serif;color:#26384b;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:10px;padding:11px 12px;min-height:46px}
+#heritage-editor-fields>label>textarea{min-height:92px;max-height:300px;resize:vertical;overflow-y:auto}
+#heritage-editor-fields input:focus,#heritage-editor-fields textarea:focus,#heritage-editor-x:focus-visible{outline:2px solid #8CABC2;outline-offset:1px}
+#heritage-editor .hdr-heritage-help{display:block;color:#526579;font-weight:400;font-size:12px;line-height:1.4;margin-top:6px}
+#heritage-editor .hdr-editor-shared-note{color:#526579;font-size:13px;line-height:1.4;margin:16px 0 8px;text-align:center}
+#heritage-editor-status{font-size:13px;line-height:1.4;color:#526579;overflow-wrap:anywhere;margin:10px 0;white-space:pre-wrap}
+#heritage-editor-status:empty{display:none}
+#heritage-editor .hdr-editor-actions{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:18px}
+#heritage-editor-save{width:min(100%,360px);min-height:46px;margin:0;font-weight:600;border-radius:11px;color:#FFFDF8;background:#14263D;border:1px solid #14263D}
+#heritage-editor-close{background:transparent;border:0;color:#526579;min-height:42px;font-size:14px}
+#heritage-editor button:disabled,#poi-content button:disabled{opacity:.6}
