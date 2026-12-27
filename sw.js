@@ -1,7 +1,6 @@
-const VERSION='1.11.7.1', CACHE='hdr-v'+VERSION;
+const VERSION='1.11.8', CACHE='hdr-v'+VERSION;
 const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json'];
-const pins=[...Array.from({length:20},(_,i)=>'district-'+String(i+1).padStart(2,'0')),'abreuvoir','bastille','champs-elysees','chat-peche','concorde','cremieux','daumesnil','dauphine','degres','franchisseur','lutecien','marechal','mouffetard','paix','panoramas','place-du-village','pont-neuf','rivoli','saint-jacques','transporteur','vaugirard','vosges'];
-const extras=['./icon-192.png','./icon-512.png',...pins.map(x=>'./'+x+'.webp')];
+const extras=['./icon-192.png','./icon-512.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const shellURLs=new Set(shell.map(absolute)),extraURLs=new Set(extras.map(absolute));
 const data=['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson','data/contours-historiques.json'].map(absolute);
