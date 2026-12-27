@@ -1,10 +1,14 @@
-const CACHE='hdr-v1.11.6.2';
-const shell=['./','./index.html','./style.css?v=1.11.6.2','./app.js?v=1.11.6.2','./admin.js?v=1.11.6.2','./stats.js?v=1.11.6.2','./patrimoine.js?v=1.11.6.2','./infos.js?v=1.11.6.2','./layers.js?v=1.11.6.2','./manifest.json','./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE='hdr-v1.11.7';
+const shell=['./','./index.html','./style.css?v=1.11.7','./app.js?v=1.11.7','./admin.js?v=1.11.7','./successes.js?v=1.11.7','./stats.js?v=1.11.7','./patrimoine.js?v=1.11.7','./infos.js?v=1.11.7','./layers.js?v=1.11.7','./manifest.json','./icon-192.png','./icon-512.png'];
+shell.push(...["./assets/brevets/abreuvoir.webp","./assets/brevets/bastille.webp","./assets/brevets/champs-elysees.webp","./assets/brevets/chat-peche.webp","./assets/brevets/concorde.webp","./assets/brevets/cremieux.webp","./assets/brevets/daumesnil.webp","./assets/brevets/dauphine.webp","./assets/brevets/degres.webp","./assets/brevets/district-01.webp","./assets/brevets/district-02.webp","./assets/brevets/district-03.webp","./assets/brevets/district-04.webp","./assets/brevets/district-05.webp","./assets/brevets/district-06.webp","./assets/brevets/district-07.webp","./assets/brevets/district-08.webp","./assets/brevets/district-09.webp","./assets/brevets/district-10.webp","./assets/brevets/district-11.webp","./assets/brevets/district-12.webp","./assets/brevets/district-13.webp","./assets/brevets/district-14.webp","./assets/brevets/district-15.webp","./assets/brevets/district-16.webp","./assets/brevets/district-17.webp","./assets/brevets/district-18.webp","./assets/brevets/district-19.webp","./assets/brevets/district-20.webp","./assets/brevets/franchisseur.webp","./assets/brevets/lutecien.webp","./assets/brevets/marechal.webp","./assets/brevets/mouffetard.webp","./assets/brevets/paix.webp","./assets/brevets/panoramas.webp","./assets/brevets/place-du-village.webp","./assets/brevets/pont-neuf.webp","./assets/brevets/rivoli.webp","./assets/brevets/saint-jacques.webp","./assets/brevets/transporteur.webp","./assets/brevets/vaugirard.webp","./assets/brevets/vosges.webp"]);
 const data=['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson','data/contours-historiques.json'].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(shell))));
 self.addEventListener('message',e=>{if(e.data?.type==='HDR_ACTIVATE_UPDATE')e.waitUntil(self.skipWaiting())});
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- await Promise.all((await caches.keys()).filter(k=>k.startsWith('hdr-')&&k!==CACHE).map(k=>caches.delete(k)));
+ const current=await caches.open(CACHE);
+ const previous=(await caches.keys()).filter(k=>k.startsWith('hdr-')&&k!==CACHE).reverse();
+ for(const url of data){try{if(await current.match(url))continue;for(const key of previous){const old=await (await caches.open(key)).match(url);if(old&&old.ok){await current.put(url,old);break}}}catch(err){console.warn('Conservation du cache de données',err)}}
+ await Promise.all(previous.map(k=>caches.delete(k)));
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;
