@@ -62,7 +62,31 @@ let photoUrls=[],poiView=0;function clearPhotoUrls(){photoUrls.forEach(u=>URL.re
 function updatePoiPosition(){const status=$('poi-position');status.textContent=poiPosition?'Position définie : '+poiPosition.lat.toFixed(5)+', '+poiPosition.lng.toFixed(5):'Saisis puis valide une adresse.';status.classList.toggle('hdr-poi-position-ready',!!poiPosition)}
 function hdrPoiFitDescription(){const t=$('poi-form').querySelector('textarea[name="description"]');if(!t||!$('poi-dialog').open||$('poi-form').hidden)return;t.style.height='auto';t.style.height=Math.max(92,Math.min(t.scrollHeight+2,300))+'px'}
 $('poi-form').querySelector('textarea[name="description"]').addEventListener('input',hdrPoiFitDescription);
-async function showPoi(p,resume=false){const view=++poiView;clearPhotoUrls();$('add-poi').textContent='＋ Point d’intérêt';const root=$('poi-content');root.replaceChildren();$('poi-form').hidden=!!p;$('poi-title').textContent=p?p.nom:'Nouveau point d’intérêt';if(!p){if(!resume){$('poi-form').reset();if(typeof hdrPoiResetPhotos==='function')hdrPoiResetPhotos();$('poi-address-results').replaceChildren();$('poi-save-status').textContent='';poiPosition=null}updatePoiPosition()}else{field(root,'Adresse',p.adresse);field(root,'Description',p.description);const del=document.createElement('button');del.textContent='Supprimer ce point local';del.onclick=async()=>{if(!confirm('Supprimer ce point ?'))return;try{const next=pois.filter(x=>x.id!==p.id);localStorage.setItem('hdr-pois-v1',JSON.stringify(next));pois=next;renderPois();stats();$('poi-dialog').close();for(const k of Object.values(p.photos||{}))await photoOp('readwrite',s=>s.delete(k))}catch(e){alert('Stockage indisponible')}};root.append(del)}if(!$('poi-dialog').open)$('poi-dialog').showModal();if(!p){$('poi-dialog').scrollTop=0;requestAnimationFrame(hdrPoiFitDescription)}const localGallery=document.createElement('div');localGallery.className='hdr-poi-gallery hdr-poi-gallery-top';if(p)root.prepend(localGallery);if(p)for(const [k,l] of [['ancienne',p.type==='photo'?'Autrefois':'Photographie'],['actuelle',p.type==='photo'?'Aujourd’hui':'Photographie actuelle']]){let url=safePhoto(p[k]);try{if(p.photos?.[k]){const b=await photoOp('readonly',s=>s.get(p.photos[k]));if(view!==poiView)return;if(b){url=URL.createObjectURL(b);photoUrls.push(url)}}}catch(e){}if(view!==poiView||!url)continue;const h=document.createElement('h3');h.textContent=l;const img=document.createElement('img');img.src=url;img.alt=l;img.loading='lazy';img.referrerPolicy='no-referrer';localGallery.append(h,img)}}
+async function showPoi(p,resume=false){
+ const view=++poiView;clearPhotoUrls();$('add-poi').textContent='＋ Point d’intérêt';const root=$('poi-content');root.replaceChildren();$('poi-form').hidden=!!p;$('poi-title').textContent=p?p.nom:'Nouveau point d’intérêt';
+ if(!p){
+  if(!resume){$('poi-form').reset();if(typeof hdrPoiResetPhotos==='function')hdrPoiResetPhotos();$('poi-address-results').replaceChildren();$('poi-save-status').textContent='';poiPosition=null}
+  updatePoiPosition();if(!$('poi-dialog').open)$('poi-dialog').showModal();$('poi-dialog').scrollTop=0;requestAnimationFrame(hdrPoiFitDescription);return;
+ }
+ // Les anciens points non publiés gardent le stockage et la suppression locaux.
+ const card=document.createElement('div');card.className='hdr-poi-details hdr-poi-reading-card';
+ const type=document.createElement('span');type.className='hdr-poi-kind';type.dataset.kind=p.type;type.textContent=p.type==='photo'?'Photos d’antan':'Point d’intérêt';
+ const images=document.createElement('div');images.className='hdr-poi-gallery hdr-poi-reading-images';images.hidden=true;card.append(type,images);
+ if(p.adresse){const address=document.createElement('p');address.className='hdr-poi-address';address.textContent=p.adresse;card.append(address)}
+ field(card,'Description',p.description);root.append(card);
+ const actions=document.createElement('div');actions.className='heritage-actions';const del=document.createElement('button');del.type='button';del.className='hdr-heritage-delete';del.textContent='Supprimer ce point local';del.onclick=async()=>{if(!confirm('Supprimer ce point ?'))return;try{const next=pois.filter(x=>x.id!==p.id);localStorage.setItem('hdr-pois-v1',JSON.stringify(next));pois=next;renderPois();stats();$('poi-dialog').close();for(const k of Object.values(p.photos||{}))await photoOp('readwrite',s=>s.delete(k))}catch(e){alert('Stockage indisponible')}};actions.append(del);root.append(actions);
+ const sources=document.createElement('details');sources.className='hdr-reference-disclosure hdr-poi-references';
+ const summary=document.createElement('summary');summary.textContent='Sources et références';const note=document.createElement('p');note.textContent='Ancien point conservé sur cet appareil. Source documentaire non renseignée.';sources.append(summary,note);root.append(sources);
+ if(!$('poi-dialog').open)$('poi-dialog').showModal();$('poi-dialog').scrollTop=0;
+ for(const [k,l] of [['ancienne','Autrefois'],['actuelle','Aujourd’hui']]){
+  let url=safePhoto(p[k]);try{if(p.photos?.[k]){const b=await photoOp('readonly',s=>s.get(p.photos[k]));if(view!==poiView)return;if(b){url=URL.createObjectURL(b);photoUrls.push(url)}}}catch(e){}
+  if(view!==poiView||!url)continue;
+  const figure=document.createElement('figure'),img=document.createElement('img');img.src=url;img.alt=p.type==='photo'?l:'Photographie ou illustration';img.loading='lazy';img.referrerPolicy='no-referrer';figure.append(img);
+  if(p.type==='photo'){const caption=document.createElement('figcaption');caption.className='hdr-poi-period';caption.textContent=l;figure.append(caption)}
+  images.append(figure);images.hidden=false;
+ }
+}
+
 $('poi-close-top').onclick=()=>$('poi-dialog').close();$('poi-close').onclick=()=>$('poi-dialog').close();$('poi-dialog').addEventListener('close',()=>{poiView++;clearPhotoUrls()});
 $('poi-address').oninput=()=>{poiPosition=null;$('poi-address-results').replaceChildren();updatePoiPosition()};$('poi-geocode').onclick=async()=>{const q=$('poi-address').value.trim();if(!q)return;const b=$('poi-geocode');b.disabled=true;try{const results=await addressLookup(q);if(!$('poi-dialog').open||$('poi-address').value.trim()!==q)return;const root=$('poi-address-results');root.replaceChildren();const choose=f=>{const [lng,lat]=f.geometry.coordinates;poiPosition={lat,lng};$('poi-address').value=f.properties.label;root.replaceChildren();updatePoiPosition();map?.setView([lat,lng],18)};if(results.length===1){choose(results[0]);return}for(const f of results){const btn=document.createElement('button');btn.type='button';btn.textContent=f.properties.label;btn.onclick=()=>{const [lng,lat]=f.geometry.coordinates;poiPosition={lat,lng};$('poi-address').value=f.properties.label;root.replaceChildren();updatePoiPosition();map.setView([poiPosition.lat,poiPosition.lng],18)};root.append(btn)}if(!results.length)$('poi-position').textContent='Adresse introuvable. Vérifie le numéro et le nom de rue.'}catch(e){$('poi-position').textContent='Recherche indisponible.'}finally{b.disabled=false}};
 $('poi-form').onsubmit=e=>{e.preventDefault();$('poi-save-status').textContent='Le service de publication est indisponible. Réessaie après avoir actualisé l’application.'};
@@ -141,9 +165,9 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
 
-// V1.12.0 — independent remote version check, including iOS standalone.
+// V1.12.1 — independent remote version check, including iOS standalone.
 (function hdrUpdatePrompt(){
- const CURRENT='1.12.0', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
+ const CURRENT='1.12.1', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
  const banner=$('hdr-update-banner'),title=$('hdr-update-title'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later'),manual=$('hdr-update-check'),manualStatus=$('hdr-update-check-status');
  let reg=null,available=null,dismissed=null,mode=null,working=false,checking=null,lastCheck=0,navigating=false;
  const parseVersion=v=>{const m=String(v??'').trim().match(/^v?(\d+(?:\.\d+){2,4})$/i);return m?m[1]:null};

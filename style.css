@@ -294,12 +294,12 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(min-width:1000px){.success-family{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:999px){#stats .award-family .reward-asset{max-width:60px}.success-family{gap:clamp(3px,1vw,6px)}.success-family img{max-height:72px}}
 
-/* V1.12.0 — the update notice stays above the existing floating controls. */
+/* V1.12.1 — the update notice stays above the existing floating controls. */
 .hdr-update-tools{margin-top:12px;padding-top:10px;border-top:1px solid #dedbd1}
 #hdr-update-check-status{margin:8px 0 0;overflow-wrap:anywhere}
 .hdr-update-banner[hidden]{display:none!important}
 
-/* V1.12.0 — carnet de contribution, uniquement la fenêtre d'édition. */
+/* V1.12.1 — carnet de contribution, uniquement la fenêtre d'édition. */
 #editor{box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain}
 #editor .hdr-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #D9D0BF}
 #editor-title{font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);line-height:1.15;margin:6px 0;overflow-wrap:anywhere;min-width:0}
@@ -429,7 +429,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(max-width:355px){#editor .hdr-sector-editor{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:700px){#editor .hdr-sector-editor{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
-/* V1.12.0 — formulaire de publication, sans modification de la navigation. */
+/* V1.12.1 — formulaire de publication, sans modification de la navigation. */
 #editor .hdr-editor-shared-note{color:#526579;font-size:13px;line-height:1.4;margin:16px 0 8px;text-align:center}
 #poi-form .hdr-poi-photos[data-mode="info"]{grid-template-columns:minmax(0,1fr)}
 #poi-form .hdr-poi-photo-card{min-width:0;box-sizing:border-box;padding:12px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
@@ -442,7 +442,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #poi-form #poi-rights-confirm{appearance:auto;-webkit-appearance:checkbox;accent-color:#14263D;flex:0 0 22px;width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;padding:0;margin:0}
 #poi-form [hidden]{display:none!important}
 
-/* V1.12.0 — lecture et édition du patrimoine dans le même carnet que les rues. */
+/* V1.12.1 — lecture et édition du patrimoine dans le même carnet que les rues. */
 #poi-content{min-width:0}
 #poi-content:empty{display:none}
 #poi-content .hdr-poi-details{margin:16px 0 12px;padding:15px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
@@ -484,7 +484,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #heritage-editor-close{background:transparent;border:0;color:#526579;min-height:42px;font-size:14px}
 #heritage-editor button:disabled,#poi-content button:disabled{opacity:.6}
 
-/* V1.12.0 — identité des carnets HdR (sans modifier les hauteurs ni les barres iPhone). */
+/* V1.12.1 — identité des carnets HdR (sans modifier les hauteurs ni les barres iPhone). */
 #fiche{background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF}
 #fiche .sheet-top{background:#F7F3E9}
 #fiche #name{color:#14263D;font-family:Georgia,serif}
@@ -557,3 +557,35 @@ body.map-screen #mapsearch-clear{color:#fff}
 .hdr-info-street-results button{min-height:44px;text-align:left;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:8px;color:#14263D;white-space:normal;overflow-wrap:anywhere}
 #poi-content .hdr-poi-gallery-top:empty{display:none}
 #poi-content .hdr-poi-gallery-top>img{max-width:100%;height:auto;border-radius:10px}
+
+/* V1.12.1 — carnet de lecture : photo, adresse, texte, commandes, sources. */
+#poi-content .hdr-poi-reading-card{margin:12px 0;padding:12px}
+#poi-content .hdr-poi-reading-card>.hdr-poi-kind{margin:0 0 10px}
+#poi-content .hdr-poi-reading-images{margin:0;min-width:0}
+#poi-content .hdr-poi-reading-images[hidden]{display:none!important}
+#poi-content .hdr-poi-reading-images figure{margin:0 0 8px;padding:0;border:0;border-radius:8px;background:transparent}
+#poi-content .hdr-poi-reading-images figure img{display:block;width:100%;height:auto;max-height:min(480px,48dvh);object-fit:contain;background:#F7F3E9;border-radius:8px}
+#poi-content .hdr-poi-reading-images .photo-compare{margin:0 0 8px;padding:0;border:0;background:transparent}
+#poi-content .hdr-poi-reading-images .compare-stage{border-radius:8px}
+#poi-content .hdr-poi-period{font-size:12px;color:#526579;margin:4px 0 0}
+#poi-content .hdr-poi-address{font-size:16px;font-weight:600;line-height:1.45;margin:8px 0 12px;color:#14263D;overflow-wrap:anywhere}
+#poi-content .hdr-poi-references,#infos .hdr-info-references{margin:12px 0 0}
+.hdr-source-group{padding:10px 0 4px;border-top:1px solid #E5DED0;min-width:0}
+.hdr-source-group h3{margin:0 0 6px;font-size:13px;font-weight:700;color:#14263D}
+.hdr-source-group p,.hdr-source-entry p{margin:0 0 6px;overflow-wrap:anywhere}
+.hdr-source-entry{margin:0 0 9px}
+.hdr-source-entry strong{display:block;margin:0 0 3px;color:#14263D;font-size:13px}
+#infos .infos-actions{align-items:stretch}
+#infos .infos-actions button,#infos .infos-card .hdr-info-edit{flex:1 1 120px;width:auto;min-width:0;min-height:44px;margin:0;padding:10px}
+#infos .hdr-infos-tools{align-items:stretch}
+#infos .hdr-infos-tools button{flex:1 1 140px;min-width:0;min-height:44px;margin:0;padding:10px}
+#heritage-editor .hdr-poi-manage-photos{display:block;width:100%;min-height:44px;background:#FFFDF8;color:#14263D;border:1px solid #D9D0BF;border-radius:10px}
+#poi-photo-manager{box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain}
+#poi-photo-manager .hdr-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #D9D0BF}
+#poi-photo-manager-title{font:700 clamp(22px,6vw,29px)/1.2 Georgia,serif;min-width:0;overflow-wrap:anywhere;margin:6px 0}
+#poi-photo-manager-x{flex:0 0 42px;min-height:42px;width:42px;margin:0;padding:0;background:transparent;color:#14263D;border:0;font-size:30px}
+#poi-photo-manager .hdr-poi-manager-photo{margin:12px 0;padding:10px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
+#poi-photo-manager .hdr-poi-manager-photo img{width:100%;max-height:220px;object-fit:contain;border-radius:8px}
+#poi-photo-manager .heritage-actions button{min-width:0;min-height:44px}
+#poi-photo-manager .hdr-heritage-delete{background:transparent;color:#944D43;border:1px solid #D9D0BF}
+#poi-photo-manager-close{display:block;margin:12px auto 0;background:transparent;color:#526579;border:0;min-height:44px}

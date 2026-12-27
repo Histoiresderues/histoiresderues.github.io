@@ -23,20 +23,24 @@ function hdrIsStoryRead(a){const key=hdrStoryKey(a);if(hdrReadStories.has(key))r
 function hdrInfoCategories(){const sel=$('infos-category'),v=sel.value;sel.replaceChildren(new Option('Toutes les thématiques',''),...hdrInfoThemes.map(c=>new Option(c,c)));sel.value=hdrInfoThemes.includes(v)?v:''}
 function hdrInfoCard(a){
  const r=byId.get(a.id),card=hdrInfoEl('article','infos-card');const pic=hdrInfoLink(a.image);
- if(pic){const img=hdrInfoEl('img','infos-image');img.src=pic;img.alt=a.legende||'';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();card.append(img);if(a.credit)card.append(hdrInfoEl('p','infos-credit',a.credit))}
+ const sources=hdrInfoEl('details','hdr-reference-disclosure hdr-info-references');sources.append(hdrInfoEl('summary','','Sources'));
+ const url=hdrInfoLink(a.url);
+ if(url||a.source){const text=hdrInfoEl('div','hdr-source-group');text.append(hdrInfoEl('h3','','Texte'));if(url){const source=hdrInfoEl('a','infos-source',a.source||'Consulter la source');source.href=url;source.target='_blank';source.rel='noopener noreferrer';text.append(source)}else text.append(hdrInfoEl('p','infos-source',a.source));sources.append(text)}
+ const images=hdrInfoEl('div','hdr-source-group');images.append(hdrInfoEl('h3','','Photographies'));let hasImages=false;
+ if(pic){const img=hdrInfoEl('img','infos-image');img.src=pic;img.alt=a.legende||'';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();card.append(img);hasImages=true;const entry=hdrInfoEl('div','hdr-source-entry');entry.append(hdrInfoEl('strong','',a.legende||'Illustration'),hdrInfoEl('p','',a.credit||'Crédit non renseigné'));images.append(entry)}
  card.append(hdrInfoEl('p','infos-kicker',a.cat+(r?.secteurs?.length?' · '+r.secteurs.map(s=>Number(s.slice(1))+'e').join(', '):'')),hdrInfoEl('h2','',a.titre),hdrInfoEl('p','infos-street',a.nom||r?.nom||''),hdrInfoEl('p','infos-copy',a.texte));
  for(const p of hdrInfoPhotos.get(hdrStoryKey(a))||[]){const url=hdrInfoLink(p.url);if(!url)continue;
   const figure=hdrInfoEl('figure','hdr-info-figure'),img=hdrInfoEl('img','infos-image');img.src=url;img.alt=p.legende||'Illustration';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>figure.remove();figure.append(img);
-  const c=hdrInfoEl('figcaption','');if(p.legende)c.append(hdrInfoEl('strong','',p.legende));if(p.source||p.licence)c.append(hdrInfoEl('small','',[p.source,p.licence].filter(Boolean).join(' · ')));if(p.contributeur)c.append(hdrInfoEl('small','',p.contributeur));figure.append(c);card.append(figure);
+  if(p.legende){const c=hdrInfoEl('figcaption','');c.append(hdrInfoEl('strong','',p.legende));figure.append(c)}card.append(figure);
+  const entry=hdrInfoEl('div','hdr-source-entry');entry.append(hdrInfoEl('strong','',p.legende||'Photographie'),hdrInfoEl('p','',[p.source||'Source non renseignée',p.licence].filter(Boolean).join(' · ')));if(p.contributeur)entry.append(hdrInfoEl('p','','Publié par '+p.contributeur));images.append(entry);hasImages=true;
  }
- const url=hdrInfoLink(a.url);
- if(url||a.source){const details=hdrInfoEl('details','hdr-reference-disclosure');details.append(hdrInfoEl('summary','','Sources'));if(url){const source=hdrInfoEl('a','infos-source',a.source||'Consulter la source');source.href=url;source.target='_blank';source.rel='noopener noreferrer';details.append(source)}else details.append(hdrInfoEl('p','infos-source',a.source));card.append(details)}
+ if(hasImages)sources.append(images);
  const actions=hdrInfoEl('div','infos-actions'),fiche=hdrInfoEl('button','','Fiche de la rue'),plan=hdrInfoEl('button','','Voir sur la carte');
  fiche.disabled=!r;fiche.onclick=()=>hdrOpenStreet(r);
  plan.disabled=!r?.cartographie||!map||!layer;plan.onclick=()=>{$('filter-seen').checked=true;$('filter-unseen').checked=true;locate(r)};
  actions.append(fiche,plan);
  if(hdrInfoWritable){const edit=hdrInfoEl('button','hdr-info-edit','Modifier l’histoire');edit.onclick=()=>hdrOpenInfoEditor(a);actions.append(edit)}
- card.append(actions);return card
+ card.append(actions);if(url||a.source||hasImages)card.append(sources);return card
 }
 function hdrRebuildInfos(){
  const city=$('city').value.toUpperCase(),editedFields=new Set(hdrInfoLocal.keys());
