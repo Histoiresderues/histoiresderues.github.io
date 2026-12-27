@@ -294,12 +294,12 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(min-width:1000px){.success-family{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:999px){#stats .award-family .reward-asset{max-width:60px}.success-family{gap:clamp(3px,1vw,6px)}.success-family img{max-height:72px}}
 
-/* V1.11.8.1 — the update notice stays above the existing floating controls. */
+/* V1.11.9 — the update notice stays above the existing floating controls. */
 .hdr-update-tools{margin-top:12px;padding-top:10px;border-top:1px solid #dedbd1}
 #hdr-update-check-status{margin:8px 0 0;overflow-wrap:anywhere}
 .hdr-update-banner[hidden]{display:none!important}
 
-/* V1.11.8.1 — carnet de contribution, uniquement la fenêtre d'édition. */
+/* V1.11.9 — carnet de contribution, uniquement la fenêtre d'édition. */
 #editor{box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain}
 #editor .hdr-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #D9D0BF}
 #editor-title{font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);line-height:1.15;margin:6px 0;overflow-wrap:anywhere;min-width:0}
@@ -336,7 +336,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #infos .infos-kicker{font-size:12px}
 @media(min-width:700px){#editor .hdr-sector-editor{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
-/* V1.11.8.1 — carnet de création des POI, mêmes codes que le formulaire des rues.
+/* V1.11.9 — carnet de création des POI, mêmes codes que le formulaire des rues.
    Sélecteurs limités au mode création : aucune modification des fiches de POI ouvertes. */
 #poi-dialog:has(#poi-form:not([hidden])){
  box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);
@@ -429,3 +429,16 @@ body.map-screen #mapsearch-clear{color:#fff}
 #editor .hdr-sector-current>span:not(.hdr-sector-none){background:#DBE4E9;color:#14263D;font-weight:600}
 @media(max-width:355px){#editor .hdr-sector-editor{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:700px){#editor .hdr-sector-editor{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* V1.11.9 — formulaire de publication, sans modification de la navigation. */
+#editor .hdr-editor-shared-note{color:#526579;font-size:13px;line-height:1.4;margin:16px 0 8px;text-align:center}
+#poi-form .hdr-poi-photos[data-mode="info"]{grid-template-columns:minmax(0,1fr)}
+#poi-form .hdr-poi-photo-card{min-width:0;box-sizing:border-box;padding:12px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
+#poi-form:not([hidden]) .hdr-poi-photo-card label{margin:0;padding:0;border:0;border-radius:0;background:transparent;font-size:15px}
+#poi-form .hdr-poi-photo-meta{min-inline-size:0;display:grid;gap:12px;padding:12px 0 0;margin:12px 0 0;border:0;border-top:1px solid #D9D0BF}
+#poi-form .hdr-poi-photo-meta input{min-width:0}
+#poi-form .hdr-poi-own{justify-self:start;min-height:44px;background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:8px;font-size:14px;padding:8px 12px;margin:0}
+#poi-form #poi-rights{display:flex;align-items:flex-start;gap:10px;min-height:44px;font-size:14px;font-weight:400;padding:12px;border:1px solid #D9D0BF;border-radius:10px;background:#F7F3E9}
+#poi-form #poi-rights>span{margin:0;flex:1;min-width:0}
+#poi-form #poi-rights-confirm{appearance:auto;-webkit-appearance:checkbox;accent-color:#14263D;flex:0 0 22px;width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;padding:0;margin:0}
+#poi-form [hidden]{display:none!important}

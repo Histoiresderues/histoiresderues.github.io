@@ -59,7 +59,6 @@ $('editor-form').onsubmit=async e=>{
  const ed=editing,mine=hdrDraftValues(),changes=hdrChanged(ed.original,mine);
  if(!changes.length){try{localStorage.removeItem(ed.key)}catch{}editing=null;$('editor').close();return}
  if(!hdrDraftStore(mine)&&!confirm('La sauvegarde locale est indisponible. Publier tout de même ?'))return;
- if(!confirm('Publier ces modifications pour tous les utilisateurs ?'))return;
  busy=true;$('editor-save').disabled=true;$('editor-close').disabled=true;$('editor-x').disabled=true;$('editor-discard').disabled=true;
  $('editor-status').textContent='Vérification de la dernière version en ligne…';
  try{
