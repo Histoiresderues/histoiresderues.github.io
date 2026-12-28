@@ -32,7 +32,43 @@ function hdrOpenStreet(r){
 async function loadFiche(r){const request=++ficheRequest;const root=$('history'),facts=$('sheet-facts'),sources=$('street-text-sources');facts.replaceChildren();sources.replaceChildren();$('street-sources').open=false;hdrUpdateStreetSources();$('fiche-meta').textContent='';root.textContent='Chargement de la fiche…';const current=()=>request===ficheRequest&&selected?.id_rue===r.id_rue&&$('fiche').open;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const url=new URL(API_URL);url.searchParams.set('action','rue');url.searchParams.set('id',r.id_rue);const response=await fetch(url,{signal:controller.signal,credentials:'omit',cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!current())return;root.replaceChildren();if(!data.success){field(root,'Longueur',r.longueur_m? r.longueur_m+' m':'');const p=document.createElement('p');p.textContent='Fiche historique non disponible pour le moment.';root.append(p);return}const f=data.rue;if(!f||f.id_rue!==r.id_rue)throw Error('Réponse inattendue');if(Object.hasOwn(f,'secteurs')){hdrApplySectors(r.id_rue,f.secteurs);refreshMap();render();stats();}if(![f.origine_nom,f.histoire,f.anecdotes,f.anciens_noms].some(v=>String(v||'').trim())){const note=document.createElement('p');note.className='history-empty';note.textContent='Le contenu historique de cette rue reste à documenter. Tu peux contribuer à sa fiche.';root.append(note)}field(root,'Origine du nom',f.origine_nom);field(root,'Histoire',f.histoire);field(root,'Autres noms',f.anciens_noms);field(root,'Anecdotes',f.anecdotes);hdrQuartierTags(facts,f.quartiers,r.secteurs);hdrFactCards(facts,f);field(facts,'Début de la voie',hdrAddressOrder(f.debut_voie));field(facts,'Fin de la voie',hdrAddressOrder(f.fin_voie));if(f.source){const p=document.createElement('p');p.textContent=f.source;sources.append(p)}if(f.url_source){try{const u=new URL(f.url_source);if(['https:','http:'].includes(u.protocol)){const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Consulter la source officielle';sources.append(a)}}catch(e){}}hdrUpdateStreetSources();loadFicheMeta(r,current)}catch(e){if(!current())return;root.textContent='Impossible de charger la fiche historique. Vérifie ta connexion.';const retry=document.createElement('button');retry.textContent='Réessayer';retry.onclick=()=>loadFiche(r);root.append(retry)}finally{clearTimeout(timeout)}}
 function locate(r){if(!map||!layer)return;clearAddressMarker();tab('carte');if($('mapsector').value&&!r.secteurs.includes($('mapsector').value))$('mapsector').value='';highlighted=r.id_rue;refreshMap();const b=L.latLngBounds([]);layer.eachLayer(f=>{if(f.feature.properties.id_rue===r.id_rue)b.extend(f.getBounds())});if(b.isValid()){map.invalidateSize();map.fitBounds(b,{padding:[50,50],maxZoom:18});if(map.getZoom()<15)map.setZoom(15)}}
 function hdrUpdateStreetSources(){const el=$('street-sources');el.hidden=!$('street-text-sources').childElementCount&&!$('street-photo-sources').childElementCount;}
-function stats(){renderDashboard(rues,visited,pois,geo)}
+// V1.12.4 — rattrapage en lecture seule, dédoublonné avec la progression locale.
+let hdrAnecdoteSync={key:'',pending:false,last:0,ok:false};
+function hdrResetAnecdoteSync(){hdrAnecdoteSync={key:'',pending:false,last:0,ok:false};}
+function hdrAnecdoteSyncStatus(message){const el=$('anecdote-sync-status');if(el){el.textContent=message;el.hidden=!message;}}
+function hdrAnecdoteCreditKey(key){
+ if(typeof key!=='string')return false;
+ if(key.startsWith('street:'))return byId.has(key.slice(7));
+ if(!key.startsWith('story:'))return false;
+ try{const x=JSON.parse(key.slice(6));return Array.isArray(x)&&x.length===2&&x[0]==='hdr-v120'&&typeof x[1]==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x[1])}catch(e){return false}
+}
+async function hdrSyncAnecdotes(){
+ if(!rues.length||!hdrValidProfile(hdrProfile))return;
+ const key=JSON.stringify([hdrProfile.id,hdrProfile.name]);
+ if(hdrAnecdoteSync.key!==key){hdrResetAnecdoteSync();hdrAnecdoteSync.key=key;hdrAnecdoteSyncStatus('')}
+ const state=hdrAnecdoteSync;
+ if(state.pending||Date.now()-state.last<(state.ok?900000:60000))return;
+ state.pending=true;state.last=Date.now();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ const current=()=>state===hdrAnecdoteSync&&JSON.stringify([hdrProfile?.id,hdrProfile?.name])===key;
+ try{
+  const url=new URL(API_URL);url.searchParams.set('action','anecdotes_v124');url.searchParams.set('ville','PARIS');url.searchParams.set('nom',hdrProfile.name);url.searchParams.set('profil',hdrProfile.id);
+  const res=await fetch(url,{signal:controller.signal,cache:'no-store'}),d=await res.json();
+  if(!res.ok||!d.success||d.schema!==124||!Array.isArray(d.credits))throw Error('Historique indisponible');
+  if(!current())return;
+  let added=0,estimated=0;
+  for(const item of d.credits){
+   if(!item||!['journal','dernier_auteur','histoire'].includes(item.method)||!hdrAnecdoteCreditKey(item.key))continue;
+   if(item.method==='dernier_auteur')estimated++;
+   if(!hdrPersonalAnecdotes.has(item.key)){hdrPersonalAnecdotes.add(item.key);added++}
+  }
+  state.ok=true;state.last=Date.now();
+  hdrAnecdoteSyncStatus(estimated?estimated+' par dernier auteur (estim.)':'');
+  if(added){hdrStore();stats()}
+ }catch(e){if(current()){state.ok=false;state.last=Date.now();hdrAnecdoteSyncStatus('Historique indisponible');console.warn('Rattrapage des anecdotes',e)}}
+ finally{clearTimeout(timer);state.pending=false}
+}
+function stats(){renderDashboard(rues,visited,pois,geo);hdrSyncAnecdotes()}
 window.initHDRMap=function(){try{map=L.map('map',{preferCanvas:true,zoomControl:false}).setView([48.8566,2.3522],12);const streetPane=map.createPane('hdr-streets');streetPane.style.zIndex='410';const gpsPane=map.createPane('hdr-gps');gpsPane.style.zIndex='420';gpsPane.style.pointerEvents='none';const zoomControl=L.control.zoom({position:'topleft'});const desktop=window.matchMedia('(min-width:1000px)');const syncZoom=()=>{if(desktop.matches){if(!zoomControl._map)zoomControl.addTo(map)}else if(zoomControl._map)zoomControl.remove()};syncZoom();if(desktop.addEventListener)desktop.addEventListener('change',syncZoom);else desktop.addListener(syncZoom);hdrMapAppearance();L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);boundsLayer=L.geoJSON(arr,{interactive:false,style:{fill:false,color:'#14263D',opacity:.38,weight:1.4,dashArray:'5 5'}});if($('filter-sector').checked)boundsLayer.addTo(map);layer=L.geoJSON(geo,{pane:'hdr-streets',renderer:L.canvas({pane:'hdr-streets',tolerance:8}),style,onEachFeature:(f,l)=>l.on('click',e=>{if(placingPoi||window.hdrDrawingLayer)return;const r=byId.get(f.properties.id_rue);if(r&&style(f).interactive){L.DomEvent.stopPropagation(e.originalEvent);hdrOpenStreet(r)}})}).addTo(map);map.attributionControl.addAttribution('Ville de Paris – Paris Open Data · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>');map.on('zoomend',()=>{refreshMap();renderPois()});map.on('click',e=>{if(placingPoi){placingPoi=false;refreshMap();poiPosition={lat:e.latlng.lat,lng:e.latlng.lng};showPoi(null,true)}});$('add-poi').disabled=false;renderPois();refreshMap();if(typeof hdrInitCustomLayers==='function')hdrInitCustomLayers();$('mapstatus').textContent=''}catch(e){$('mapstatus').textContent='Carte indisponible : '+e.message}};
 for(const id of ['sector','mapsector']){const el=$(id);el.add(new Option('Tous les secteurs',''));for(let i=1;i<=20;i++)el.add(new Option(i+'e arrondissement','S'+String(i).padStart(2,'0')))}for(const b of document.querySelectorAll('nav button'))b.onclick=()=>tab(b.dataset.tab);$('search').oninput=$('sector').onchange=()=>{limit=100;render()};$('more').onclick=()=>{limit+=100;render()};$('mapsector').onchange=()=>{highlighted=null;refreshMap();suggest()};let searchSeq=0,searchTimer;function suggest(){syncSearchClear();const q=$('mapsearch').value.trim(),seq=++searchSeq;clearTimeout(searchTimer);if(!q){clearAddressMarker();highlighted=null;refreshMap();$('suggestions').replaceChildren();$('mapstatus').textContent='';return}const numbered=/^\d/.test(q);$('suggestions').replaceChildren(...(q&&!numbered?filter(q,$('mapsector').value).filter(r=>r.cartographie).slice(0,8).map(r=>row(r,x=>{$('suggestions').replaceChildren();$('mapsearch').value=x.nom;syncSearchClear();locate(x)})):[]));if(numbered&&q.length>=5)searchTimer=setTimeout(()=>addressSuggestions(q,seq),350)}
 async function addressLookup(q){const u=new URL('https://data.geopf.fr/geocodage/search');u.searchParams.set('q',q+' Paris');u.searchParams.set('limit','8');u.searchParams.set('index','address');const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Recherche indisponible');const d=await r.json();return (d.features||[]).filter(f=>/^75/.test(String(f.properties.citycode||''))&&f.geometry?.type==='Point'&&(!/^\d/.test(q)||f.properties.type==='housenumber'))}
@@ -166,9 +202,9 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
 
-// V1.12.3 — independent remote version check, including iOS standalone.
+// V1.12.4 — independent remote version check, including iOS standalone.
 (function hdrUpdatePrompt(){
- const CURRENT='1.12.3', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
+ const CURRENT='1.12.4', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
  const banner=$('hdr-update-banner'),title=$('hdr-update-title'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later'),manual=$('hdr-update-check'),manualStatus=$('hdr-update-check-status');
  let reg=null,available=null,dismissed=null,mode=null,working=false,checking=null,lastCheck=0,navigating=false;
  const parseVersion=v=>{const m=String(v??'').trim().match(/^v?(\d+(?:\.\d+){2,4})$/i);return m?m[1]:null};

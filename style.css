@@ -294,12 +294,12 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(min-width:1000px){.success-family{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:999px){#stats .award-family .reward-asset{max-width:60px}.success-family{gap:clamp(3px,1vw,6px)}.success-family img{max-height:72px}}
 
-/* V1.12.3 — the update notice stays above the existing floating controls. */
+/* V1.12.4 — the update notice stays above the existing floating controls. */
 .hdr-update-tools{margin-top:12px;padding-top:10px;border-top:1px solid #dedbd1}
 #hdr-update-check-status{margin:8px 0 0;overflow-wrap:anywhere}
 .hdr-update-banner[hidden]{display:none!important}
 
-/* V1.12.3 — carnet de contribution, uniquement la fenêtre d'édition. */
+/* V1.12.4 — carnet de contribution, uniquement la fenêtre d'édition. */
 #editor{box-sizing:border-box;width:min(92vw,600px);max-width:calc(100vw - 24px);max-height:85dvh;padding:clamp(18px,4vw,27px);background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF;border-radius:20px;overscroll-behavior:contain}
 #editor .hdr-editor-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #D9D0BF}
 #editor-title{font-family:Georgia,serif;font-size:clamp(24px,6vw,32px);line-height:1.15;margin:6px 0;overflow-wrap:anywhere;min-width:0}
@@ -429,7 +429,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 @media(max-width:355px){#editor .hdr-sector-editor{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:700px){#editor .hdr-sector-editor{grid-template-columns:repeat(5,minmax(0,1fr))}}
 
-/* V1.12.3 — formulaire de publication, sans modification de la navigation. */
+/* V1.12.4 — formulaire de publication, sans modification de la navigation. */
 #editor .hdr-editor-shared-note{color:#526579;font-size:13px;line-height:1.4;margin:16px 0 8px;text-align:center}
 #poi-form .hdr-poi-photos[data-mode="info"]{grid-template-columns:minmax(0,1fr)}
 #poi-form .hdr-poi-photo-card{min-width:0;box-sizing:border-box;padding:12px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
@@ -442,7 +442,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #poi-form #poi-rights-confirm{appearance:auto;-webkit-appearance:checkbox;accent-color:#14263D;flex:0 0 22px;width:22px;min-width:22px;max-width:22px;height:22px;min-height:22px;padding:0;margin:0}
 #poi-form [hidden]{display:none!important}
 
-/* V1.12.3 — lecture et édition du patrimoine dans le même carnet que les rues. */
+/* V1.12.4 — lecture et édition du patrimoine dans le même carnet que les rues. */
 #poi-content{min-width:0}
 #poi-content:empty{display:none}
 #poi-content .hdr-poi-details{margin:16px 0 12px;padding:15px;background:#FFFDF8;border:1px solid #D9D0BF;border-radius:12px}
@@ -484,7 +484,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #heritage-editor-close{background:transparent;border:0;color:#526579;min-height:42px;font-size:14px}
 #heritage-editor button:disabled,#poi-content button:disabled{opacity:.6}
 
-/* V1.12.3 — identité des carnets HdR (sans modifier les hauteurs ni les barres iPhone). */
+/* V1.12.4 — identité des carnets HdR (sans modifier les hauteurs ni les barres iPhone). */
 #fiche{background:#F7F3E9;color:#14263D;border:1px solid #D9D0BF}
 #fiche .sheet-top{background:#F7F3E9}
 #fiche #name{color:#14263D;font-family:Georgia,serif}
@@ -558,7 +558,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #poi-content .hdr-poi-gallery-top:empty{display:none}
 #poi-content .hdr-poi-gallery-top>img{max-width:100%;height:auto;border-radius:10px}
 
-/* V1.12.3 — carnet de lecture : photo, adresse, texte, commandes, sources. */
+/* V1.12.4 — carnet de lecture : photo, adresse, texte, commandes, sources. */
 #poi-content .hdr-poi-reading-card{margin:12px 0;padding:12px}
 #poi-content .hdr-poi-reading-card>.hdr-poi-kind{margin:0 0 10px}
 #poi-content .hdr-poi-reading-images{margin:0;min-width:0}
@@ -590,7 +590,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #poi-photo-manager .hdr-heritage-delete{background:transparent;color:#944D43;border:1px solid #D9D0BF}
 #poi-photo-manager-close{display:block;margin:12px auto 0;background:transparent;color:#526579;border:0;min-height:44px}
 
-/* V1.12.3 — carnet de rues et récompenses centrées, sans changement du viewport iPhone. */
+/* V1.12.4 — carnet de rues et récompenses centrées, sans changement du viewport iPhone. */
 @media(min-width:1000px){
  #fiche{width:20vw;max-width:20vw;min-width:0;box-sizing:border-box;padding-inline:clamp(10px,1vw,20px)}
  #fiche #name{overflow-wrap:anywhere}
@@ -611,7 +611,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 #street-photo-sources .hdr-photo-caption{font-size:12px;margin:8px 0}
 #street-photo-sources .hdr-photo-title{font-size:13px}
 #editor .hdr-street-manage-photos{width:100%;margin:12px 0 4px;min-height:44px;background:#FFFDF8;color:#14263D;border:1px solid #D9D0BF;border-radius:10px;font-weight:600}
-#stats .award-family,#stats .success-family{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+#stats .award-family,#stats .success-family{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center}
 #stats .award-family .award-button{width:min(66px,calc((100% - (var(--award-slots,1) - 1)*7px)/var(--award-slots,1)));flex:0 0 auto}
 #stats .success-family .success-button{width:calc((100% - 28px)/5);max-width:100px;flex:0 0 auto}
 @media(max-width:999px){
@@ -623,7 +623,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 .hdr-distance-progress span{color:#536477;font-size:14px}
 #distance-note{margin:5px 0 0;font-size:12px}
 
-/* V1.12.3 — les contributions d’anecdotes rejoignent les trois compteurs existants. */
+/* V1.12.4 — les contributions d’anecdotes rejoignent les trois compteurs existants. */
 #stats .contrib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:999px){#stats .contrib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #stats .contrib-grid .stat-card{min-width:0}
