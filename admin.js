@@ -1,5 +1,5 @@
 const CONTRIB='https://script.google.com/macros/s/AKfycbyIvwelPYYoxsm_7poiKNl1SJUieiZO4gu6KTiPoAbNLd7J03X3AzzHS8vCPlNpsyp4ag/exec';
-const EDIT_FIELDS={ORIGINE_NOM:'Origine du nom',HISTOIRE:'Histoire',ANECDOTES:'Anecdotes',ANCIENS_NOMS:'Anciens noms'};
+const EDIT_FIELDS={ORIGINE_NOM:'Origine du nom',HISTOIRE:'Histoire',ANCIENS_NOMS:'Autres noms',ANECDOTES:'Anecdotes'};
 let editing=null,busy=false,editorRequest=0,hdrStreetPhotoInput=null;
 async function contrib(body){const c=new AbortController();const timer=setTimeout(()=>c.abort(),30000);try{const r=await fetch(CONTRIB,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),credentials:'omit',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!d.success)throw Error(d.erreur||'Requête refusée');return d}finally{clearTimeout(timer)}}
 
@@ -39,6 +39,7 @@ function hdrEditorFields(champs){
   for(let i=1;i<=20;i++){const code='S'+String(i).padStart(2,'0'),label=document.createElement('label'),input=document.createElement('input'),caption=document.createElement('span');input.type='checkbox';input.value=code;input.checked=active.includes(code);caption.textContent=i+(i===1?'er':'e');input.setAttribute('aria-label',caption.textContent+' arrondissement');label.append(input,caption);field.append(label)}
   field.addEventListener('change',updateTags);group.append(summary,field);root.append(group,tags);updateTags();
  }
+ if(typeof hdrOpenStreetPhotoManager==='function'){const manage=document.createElement('button');manage.type='button';manage.className='hdr-street-manage-photos';manage.textContent='Gérer les photographies';manage.onclick=()=>{if(!busy&&editing){const r=byId.get(editing.id);if(r)hdrOpenStreetPhotoManager(r)}};root.append(manage)}
 }
 $('edit-rue').onclick=async()=>{
  if(!selected)return;const request=++editorRequest,r=selected,key=hdrDraftKey(r.id_rue);editing=null;hdrStreetPhotoInput=null;$('editor-photo-input').hidden=true;$('editor-title').textContent=r.nom;$('editor-fields').replaceChildren();$('editor-status').textContent='Chargement…';$('editor-save').disabled=true;$('editor-discard').hidden=true;$('editor').showModal();$('editor').scrollTop=0;
@@ -67,9 +68,12 @@ $('editor-form').onsubmit=async e=>{
   const result=hdrMergeDraft(ed.original,mine,fresh.champs);
   if(result.conflicts.length){const details=result.conflicts.map(k=>{const title=EDIT_FIELDS[k]||'Secteurs associés';return title+'\nEn ligne : '+String(fresh.champs[k]||'(vide)').slice(0,350)+(String(fresh.champs[k]||'').length>350?'…':'')+'\nTon brouillon : '+String(mine[k]||'(vide)').slice(0,350)+(String(mine[k]||'').length>350?'…':'')}).join('\n\n');$('editor-status').textContent='Conflit de versions :\n'+result.conflicts.map(k=>(EDIT_FIELDS[k]||'Secteurs associés')+'\nVersion en ligne : '+String(fresh.champs[k]||'(vide)')+'\nTon brouillon : '+String(mine[k]||'(vide)')).join('\n\n');if(!confirm('La fiche a été modifiée depuis ton brouillon. Les champs suivants sont en conflit (extraits) :\n\n'+details+'\n\nUtiliser tes valeurs pour ces champs ? Les autres modifications en ligne seront conservées. Annuler conserve le brouillon.')){$('editor-status').textContent='Conflit : brouillon conservé. Compare les versions ci-dessous avant de réessayer.\n\n'+$('editor-status').textContent;return}}
   const same=Object.keys(result.next).every(k=>result.next[k]===fresh.champs[k]);
+  // One award contribution per street anecdote, only if a formerly empty field was filled.
+  const text=v=>String(v||'').trim();
+  const addedAnecdote=result.keys.includes('ANECDOTES')&&!text(ed.original.ANECDOTES)&&!!text(mine.ANECDOTES)&&(!text(fresh.champs.ANECDOTES)||(ed.attempted&&text(fresh.champs.ANECDOTES)===text(mine.ANECDOTES)));
   if(!same){ed.attempted=true;hdrDraftStore(mine,true);$('editor-status').textContent='Publication en cours…';await contrib({action:'modifier',id:ed.id,revision:fresh.revision,champs:result.next,auteur:hdrProfile?.name||''});}
   // A retry after a lost response may find that the intended changes already exist.
-  if(!same||ed.attempted){recordEdited(ed.id);stats()}
+  if(!same||ed.attempted){recordEdited(ed.id);if(addedAnecdote)hdrRecordAnecdote("street",ed.id);stats()}
   if(photo){$('editor-status').textContent='Publication de la photographie…';await publishPhoto({type_fiche:'RUE',id_fiche:ed.id,role_photo:'GALERIE'},photo.file,photo.meta,photo.id);hdrStreetPhotoInput?.complete();if(typeof hdrLoadStreetGallery==='function')hdrLoadStreetGallery(true)}
   try{localStorage.removeItem(ed.key)}catch(e){console.warn('Brouillon confirmé mais nettoyage local impossible',e)}
   if(typeof result.next.SECTEURS==='string'){hdrApplySectors(ed.id,result.next.SECTEURS);refreshMap();render()}

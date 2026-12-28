@@ -140,11 +140,11 @@ $('infos-editor-form').onsubmit=async e=>{
   if(ed.field){
    const fresh=await contrib({action:'lire',id:ed.street}),current=String(fresh.champs[ed.field]||'').trim();
    if(current!==ed.originalText.trim()&&current!==texte)throw Error('Cette fiche a été modifiée entre-temps. Copie ton texte et recharge l’histoire.');
-   if(current!==texte){const champs={...fresh.champs,[ed.field]:texte};await contrib({action:'modifier',id:ed.street,revision:fresh.revision,champs,...who});recordEdited(ed.street);hdrInfoUpdateStreet(ed.street,champs);stats()}
+   if(current!==texte){const champs={...fresh.champs,[ed.field]:texte};await contrib({action:'modifier',id:ed.street,revision:fresh.revision,champs,...who});recordEdited(ed.street);if(ed.field==="ANECDOTES"&&!current)hdrRecordAnecdote("street",ed.street);hdrInfoUpdateStreet(ed.street,champs);stats()}
    ed.originalText=texte;
   }else{
    const body={action:'enregistrer_info120',story_key:ed.key,id_rue:ed.street,cat,titre,texte,source,url,revision:ed.revision,...who};
-   const result=await contrib(body);ed.revision=result.revision;
+   const result=await contrib(body);ed.revision=result.revision;if(!ed.a&&cat==="Anecdotes")hdrRecordAnecdote("story",ed.key);
    hdrInfoEdits.set(ed.key,{key:ed.key,id:ed.street,nom:byId.get(ed.street)?.nom||ed.a?.nom||'',cat,titre,texte,source,url,revision:ed.revision,editorial:true,aliases:ed.a?hdrStoryAliases(ed.a):[]});
   }
   if(photo){status.textContent='Publication de la photographie…';const result=await contrib({action:'ajouter_photo_info120',story_key:ed.key,id_rue:ed.street,id_import:photo.id,...photo.meta,image:await jpeg64(photo.file),droits_confirmes:true,...who});

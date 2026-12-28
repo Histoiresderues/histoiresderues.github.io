@@ -37,9 +37,36 @@ function hdrPhotoNavigation(img,label,action){
  if(!action)return;img.classList.add('hdr-linked-photo');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label',label);
  img.onclick=action;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();action()}};
 }
-function hdrGalleryItems(root,photos,onPhoto,refresh){
- const before=photos.find(p=>p.role_photo==='AVANT'),after=photos.find(p=>p.role_photo==='APRES');if(before&&after)photoComparison(root,before,after);
- for(const p of photos){const url=safePhoto(p.url);if(!url)continue;const f=document.createElement('figure'),img=document.createElement('img');img.src=url;img.loading='lazy';img.alt=p.legende||'Photographie';img.referrerPolicy='no-referrer';hdrPhotoNavigation(img,onPhoto?.label,onPhoto?.action);f.append(img,hdrPhotoCaption(p));f.append(manageButtons(p,false,refresh));root.append(f)}
+function hdrStreetPhotoReferences(photos){
+ const root=$('street-photo-sources');
+ for(const p of photos){
+  const entry=document.createElement('div');entry.className='hdr-source-group';
+  entry.append(hdrPhotoCaption(p));root.append(entry);
+ }
+ hdrUpdateStreetSources();
+}
+function hdrGalleryItems(root,photos,onPhoto,refresh,street=false){
+ const before=photos.find(p=>p.role_photo==='AVANT'),after=photos.find(p=>p.role_photo==='APRES');
+ const pair=before&&after&&safePhoto(before.url)&&safePhoto(after.url);
+ if(pair)photoComparison(root,before,after,street);
+ for(const p of photos){
+  const url=safePhoto(p.url);if(!url)continue;
+  const f=document.createElement('figure'),img=document.createElement('img');img.src=url;img.loading='lazy';img.alt=p.legende||'Photographie';img.referrerPolicy='no-referrer';
+  hdrPhotoNavigation(img,onPhoto?.label,onPhoto?.action);
+  if(street){
+   // The slider already exposes both images; keep linked images clickable via one discreet link underneath.
+   if(pair&&(p===before||p===after))continue;
+   f.append(img);
+   const caption=[p.legende,p.date_photo].filter(Boolean).join(' · ');
+   if(caption){const c=document.createElement('figcaption');c.className='hdr-street-caption';c.textContent=caption;f.append(c)}
+  }else{f.append(img,hdrPhotoCaption(p));f.append(manageButtons(p,false,refresh))}
+  root.append(f);
+ }
+ if(street&&pair){
+  const c=document.createElement('p');c.className='hdr-street-caption';c.textContent=[before.legende,after.legende].filter(Boolean).join(' / ');if(c.textContent)root.append(c);
+  if(onPhoto)hdrGalleryLink(root,onPhoto.label,onPhoto.action);
+ }
+ if(street)hdrStreetPhotoReferences(photos);
 }
 function hdrPointFromStreet(p){if($('fiche').open)$('fiche').close();showPoi(p)}
 function hdrStreetFromPoint(r){if($('poi-dialog').open)$('poi-dialog').close();if(!hdrOpenStreet(r))return;expandStreetSheet(true);hdrLoadStreetGallery();requestAnimationFrame(()=>$('sheet-photos').scrollIntoView({block:'start'}))}
@@ -48,6 +75,7 @@ const hdrGalleryGeneration=new WeakMap();
 async function gallery(root,type,id,valid=()=>true){
  const seq=(hdrGalleryGeneration.get(root)||0)+1;hdrGalleryGeneration.set(root,seq);const callerValid=valid;valid=()=>callerValid()&&hdrGalleryGeneration.get(root)===seq;
  root.textContent='Chargement des photographies…';
+ if(type==='RUE'){$('street-photo-sources').replaceChildren();hdrUpdateStreetSources()}
  const refresh=()=>{heritageUpdatedAt=0;return gallery(root,type,id,callerValid)};
  const direct=heritageRead('photos',{type,id});
  // The shared list already contains street identifiers. Refresh for the latest
@@ -58,7 +86,7 @@ async function gallery(root,type,id,valid=()=>true){
   let total=d.photos.length;
   const point=type==='POINT_INTERET'?sharedPois.find(p=>p.id===id):null,r=point?hdrStreetForPoint(point):null;
   const onPhoto=r?{label:'Voir les photos de '+r.nom,action:()=>hdrStreetFromPoint(r)}:null;
-  hdrGalleryItems(root,d.photos,onPhoto,refresh);
+  hdrGalleryItems(root,d.photos,onPhoto,refresh,type==='RUE');
   if(r)hdrGalleryLink(root,'Voir les photos de '+r.nom,()=>hdrStreetFromPoint(r));
   if(type==='RUE'){
    const linked=sharedPois.filter(p=>hdrStreetForPoint(p)?.id_rue===id);
@@ -68,17 +96,17 @@ async function gallery(root,type,id,valid=()=>true){
     const group=linked.slice(i,i+3);
     const results=await Promise.allSettled(group.map(p=>heritageRead('photos',{type:'POINT_INTERET',id:p.id})));
     if(!valid())return;
-    results.forEach((result,j)=>{if(result.status!=='fulfilled'){failed=true;return}const photos=result.value.photos;if(!photos.length)return;const p=group[j];total+=photos.length;const section=document.createElement('div');section.className='hdr-photo-group';const h=document.createElement('h3');h.textContent=p.nom;section.append(h);const action=()=>hdrPointFromStreet(p);hdrGalleryLink(section,'Voir le point d’intérêt',action);hdrGalleryItems(section,photos,{label:'Ouvrir '+p.nom,action},refresh);root.append(section)});
+    results.forEach((result,j)=>{if(result.status!=='fulfilled'){failed=true;return}const photos=result.value.photos;if(!photos.length)return;const p=group[j];total+=photos.length;const action=()=>hdrPointFromStreet(p);hdrGalleryItems(root,photos,{label:'Ouvrir '+p.nom,action},refresh,true)});
    }
    if(failed){const note=document.createElement('p');note.textContent='Certaines photos de points d’intérêt n’ont pas pu être actualisées.';root.append(note);hdrGalleryLink(root,'Réessayer',refresh)}
-   else if(!total){const note=document.createElement('p');note.textContent='Aucune photographie publiée.';root.append(note)}
+   else if(!total){root.replaceChildren()}
   }else if(!total){const note=document.createElement('p');note.textContent='Aucune photographie publiée.';root.prepend(note);if(root.closest('.hdr-poi-gallery-top'))note.hidden=true}
  }catch(e){if(valid()){root.textContent='Galerie indisponible : '+e.message;hdrGalleryLink(root,'Réessayer',refresh)}}
 }
 let galleryStreet=null;
-function hdrResetStreetGallery(){galleryStreet=null;const root=$('street-gallery');hdrGalleryGeneration.set(root,(hdrGalleryGeneration.get(root)||0)+1);root.replaceChildren();}
+function hdrResetStreetGallery(){galleryStreet=null;const root=$('street-gallery');hdrGalleryGeneration.set(root,(hdrGalleryGeneration.get(root)||0)+1);root.replaceChildren();$('street-photo-sources').replaceChildren();hdrUpdateStreetSources();}
 function hdrLoadStreetGallery(force=false){if(!selected||!$('fiche').open||(!force&&galleryStreet===selected.id_rue))return;const id=selected.id_rue;galleryStreet=id;return gallery($('street-gallery'),'RUE',id,()=>selected?.id_rue===id&&$('fiche').open);}
-$('street-photo').onclick=()=>{if(!selected)return;photoParent={type_fiche:'RUE',id_fiche:selected.id_rue,role_photo:'GALERIE'};$('photo-form').reset();$('photo-status').textContent='';$('photo-dialog').showModal();};
+if($('street-photo'))$('street-photo').onclick=()=>{if(!selected)return;photoParent={type_fiche:'RUE',id_fiche:selected.id_rue,role_photo:'GALERIE'};$('photo-form').reset();$('photo-status').textContent='';$('photo-dialog').showModal();};
 $('photo-close').onclick=()=>$('photo-dialog').close();$('photo-form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]'),d=new FormData(f);b.disabled=true;try{const meta=Object.fromEntries(['legende','date_photo','photographe','source','licence'].map(k=>[k,d.get(k)]));await publishPhoto(photoParent,d.get('image'),meta,crypto.randomUUID());$('photo-dialog').close();hdrLoadStreetGallery(true);}catch(err){$('photo-status').textContent=err.message;}finally{b.disabled=false;}};
 // V1.12.1 : un carnet de consultation, les commandes de photo étant réservées à l’édition.
 function hdrPoiText(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el}
@@ -162,21 +190,22 @@ showPoi=async function(p,resume=false){
 // Le gestionnaire n'est ouvert que depuis la modification de la fiche. Il conserve
 // les opérations existantes sur chaque photographie sans encombrer sa consultation.
 let hdrPoiManagerGeneration=0;
-function hdrOpenPoiPhotoManager(p){
+function hdrOpenPoiPhotoManager(p){return hdrOpenPhotoManager(p.nom,'POINT_INTERET',p.id,async()=>{const updated=sharedPois.find(x=>x.id===p.id)||p;if($('poi-dialog').open)await showPoi(updated);});}
+function hdrOpenStreetPhotoManager(r){return hdrOpenPhotoManager(r.nom,'RUE',r.id_rue,async()=>{if(selected?.id_rue===r.id_rue&&$('fiche').open)await hdrLoadStreetGallery(true);});}
+function hdrOpenPhotoManager(name,type,id,onRefresh){
  const dlg=$('poi-photo-manager'),list=$('poi-photo-manager-list');if(!dlg||!list)return;
- $('poi-photo-manager-title').textContent='Photographies · '+p.nom;
+ $('poi-photo-manager-title').textContent='Photographies · '+name;
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  const render=async()=>{
   const seq=++hdrPoiManagerGeneration;list.textContent='Chargement des photographies…';
   try{
-   const data=await heritageRead('photos',{type:'POINT_INTERET',id:p.id});if(!dlg.open||seq!==hdrPoiManagerGeneration)return;
+   const data=await heritageRead('photos',{type,id});if(!dlg.open||seq!==hdrPoiManagerGeneration)return;
    list.replaceChildren();if(!data.photos.length)list.append(hdrPoiText('p','','Aucune photographie publiée.'));
    for(const photo of data.photos){
     const row=hdrPoiText('div','hdr-poi-manager-photo'),url=safePhoto(photo.url);
     if(url){const img=hdrPoiText('img','');img.src=url;img.alt=photo.legende||'Photographie';img.loading='lazy';img.referrerPolicy='no-referrer';row.append(img)}
     row.append(hdrPhotoCaption(photo),manageButtons(photo,false,async()=>{
-     const updated=sharedPois.find(x=>x.id===p.id)||p;
-     if($('poi-dialog').open)await showPoi(updated);
+     await onRefresh();
      await render();
     }));
     list.append(row);
