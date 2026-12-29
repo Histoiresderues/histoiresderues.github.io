@@ -644,3 +644,10 @@ body.map-screen #mapsearch-clear{color:#fff}
 #stats .medal-mystery.hdr-grade-fill{color:#293B4B;background:linear-gradient(to top,#A9834F 0%,#D9BC82 var(--grade-fill,0%),#E6E5E0 var(--grade-fill,0%),#E6E5E0 100%);text-shadow:0 1px 1px #fff8}
 
 .hdr-multi-photo-slot .hdr-photo-remove[hidden]{display:none!important}
+
+/* V1.12.7 — quatre emblèmes, même monture ronde et même relief. */
+.hdr-poi-emblem-disparu{border-color:#f1d8dd;box-shadow:inset 0 0 0 1px #845b70,inset 0 2px 3px #fff4,0 1px 3px #14263d66;background:radial-gradient(circle at 32% 22%,#D9A6B3,#B47D90 45%,#765266 88%)}
+#poi-content .hdr-poi-kind[data-kind=disparu]{background:#EBDCE3;color:#70465B}
+#poi-content .hdr-poi-kind[data-kind=info]{background:#EADCC4;color:#795125}
+#poi-content .hdr-poi-kind[data-kind=photo]{background:#DBE4E9;color:#345778}
+#nearby-list button .hdr-index-poi-icon{vertical-align:middle}
