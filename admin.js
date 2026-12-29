@@ -19,7 +19,7 @@ function hdrDraftStore(champs=hdrDraftValues(),attempted=editing?.attempted||fal
 }
 function hdrEditorSectorCodes(raw){return [...new Set(String(raw||'').match(/S(?:0[1-9]|1[0-9]|20)/g)||[])].sort()}
 function hdrEditorFields(champs){
- const root=$('editor-fields');root.replaceChildren();if(typeof hdrMakeContributionPhoto==='function')hdrStreetPhotoInput=hdrMakeContributionPhoto($('editor-photo-input'));
+ const root=$('editor-fields');root.replaceChildren();if(typeof hdrMakeContributionPhotos==='function')hdrStreetPhotoInput=hdrMakeContributionPhotos($('editor-photo-input'));
  const textResize=t=>{t.style.height='auto';t.style.height=Math.max(t.dataset.empty==='true'?72:92,Math.min(t.scrollHeight+2,300))+'px'};
  for(const [k,title] of Object.entries(EDIT_FIELDS)){
   const l=document.createElement('label'),name=document.createElement('span'),t=document.createElement('textarea');
@@ -49,8 +49,8 @@ $('edit-rue').onclick=async()=>{
 };
 const hdrAutoDraft=()=>{if(editing&&!busy&&hdrDraftStore())$('editor-status').textContent=$('editor-discard').hidden?'':'Brouillon enregistré sur cet appareil.'};
 $('editor-fields').addEventListener('input',hdrAutoDraft);$('editor-fields').addEventListener('change',hdrAutoDraft);
-$('editor-x').onclick=$('editor-close').onclick=()=>{if(!busy){if(hdrStreetPhotoInput?.selected()&&!confirm('La photo non publiée ne sera pas conservée en fermant. Fermer ?'))return;if(editing&&!hdrDraftStore()&&!confirm('Le brouillon local n’a pas pu être sauvegardé. Fermer quand même ?'))return;$('editor').close()}};
-$('editor').addEventListener('cancel',e=>{if(busy||hdrStreetPhotoInput?.selected()&&!confirm('La photo non publiée sera retirée. Fermer ?')||editing&&!hdrDraftStore()&&!confirm('Le brouillon local n’a pas pu être sauvegardé. Fermer quand même ?'))e.preventDefault()});
+$('editor-x').onclick=$('editor-close').onclick=()=>{if(!busy){if(hdrStreetPhotoInput?.selected()&&!confirm('Les photos non publiées ne seront pas conservées en fermant. Fermer ?'))return;if(editing&&!hdrDraftStore()&&!confirm('Le brouillon local n’a pas pu être sauvegardé. Fermer quand même ?'))return;$('editor').close()}};
+$('editor').addEventListener('cancel',e=>{if(busy||hdrStreetPhotoInput?.selected()&&!confirm('Les photos non publiées seront retirées. Fermer ?')||editing&&!hdrDraftStore()&&!confirm('Le brouillon local n’a pas pu être sauvegardé. Fermer quand même ?'))e.preventDefault()});
 $('editor').addEventListener('close',()=>{editorRequest++;editing=null;hdrUpdateDraftBadge()});
 $('editor-discard').onclick=()=>{if(!editing||busy||!confirm('Supprimer définitivement ce brouillon de cet appareil ?'))return;try{localStorage.removeItem(editing.key)}catch(e){$('editor-status').textContent='Impossible de supprimer le brouillon.';return}editing=null;$('editor').close()};
 window.addEventListener('pagehide',()=>{if(editing&&!busy)hdrDraftStore()});
@@ -58,8 +58,8 @@ function hdrMergeDraft(original,mine,remote){const keys=hdrChanged(original,mine
 $('editor-form').onsubmit=async e=>{
  e.preventDefault();if(!editing||busy)return;
  const ed=editing,mine=hdrDraftValues(),changes=hdrChanged(ed.original,mine);
- let photo=null;try{photo=hdrStreetPhotoInput?.read()||null}catch(err){$('editor-status').textContent=err.message;return}
- if(!changes.length&&!photo){try{localStorage.removeItem(ed.key)}catch{}editing=null;$('editor').close();return}
+ let photos=[];try{photos=hdrStreetPhotoInput?.readAll()||[]}catch(err){$('editor-status').textContent=err.message;return}
+ if(!changes.length&&!photos.length){try{localStorage.removeItem(ed.key)}catch{}editing=null;$('editor').close();return}
  if(!hdrDraftStore(mine)&&!confirm('La sauvegarde locale est indisponible. Publier tout de même ?'))return;
  busy=true;hdrStreetPhotoInput?.lock(true);$('editor-save').disabled=true;$('editor-close').disabled=true;$('editor-x').disabled=true;$('editor-discard').disabled=true;
  $('editor-status').textContent='Vérification de la dernière version en ligne…';
@@ -74,7 +74,7 @@ $('editor-form').onsubmit=async e=>{
   if(!same){ed.attempted=true;hdrDraftStore(mine,true);$('editor-status').textContent='Publication en cours…';await contrib({action:'modifier',id:ed.id,revision:fresh.revision,champs:result.next,auteur:hdrProfile?.name||''});}
   // A retry after a lost response may find that the intended changes already exist.
   if(!same||ed.attempted){recordEdited(ed.id);if(addedAnecdote)hdrRecordAnecdote("street",ed.id);stats()}
-  if(photo){$('editor-status').textContent='Publication de la photographie…';await publishPhoto({type_fiche:'RUE',id_fiche:ed.id,role_photo:'GALERIE'},photo.file,photo.meta,photo.id);hdrStreetPhotoInput?.complete();if(typeof hdrLoadStreetGallery==='function')hdrLoadStreetGallery(true)}
+  for(const [i,photo] of photos.entries()){$('editor-status').textContent='Publication de la photo '+(i+1)+' sur '+photos.length+'…';await publishPhoto({type_fiche:'RUE',id_fiche:ed.id,role_photo:'GALERIE'},photo.file,photo.meta,photo.id);photo.complete();if(typeof hdrLoadStreetGallery==='function')hdrLoadStreetGallery(true)}
   try{localStorage.removeItem(ed.key)}catch(e){console.warn('Brouillon confirmé mais nettoyage local impossible',e)}
   if(typeof result.next.SECTEURS==='string'){hdrApplySectors(ed.id,result.next.SECTEURS);refreshMap();render()}
   if(typeof hdrInfoUpdateStreet==='function')hdrInfoUpdateStreet(ed.id,result.next);editing=null;$('editor').close();if(selected?.id_rue===ed.id)loadFiche(selected)
