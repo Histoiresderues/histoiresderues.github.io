@@ -1,6 +1,7 @@
-const VERSION='1.12.8.1', CACHE='hdr-v'+VERSION;
-const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js','contribution-photo.js','read-cache.js','alignement.js','balade.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json'];
-const extras=['./icon-192.png','./icon-512.png'];
+const VERSION='1.12.9', CACHE='hdr-v'+VERSION;
+const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js','contribution-photo.js','read-cache.js','alignement.js','balade.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json','./manifest.json?v='+VERSION];
+const icons=['icon-192.png','icon-512.png','apple-touch-icon.png','favicon.png'];
+const extras=icons.flatMap(x=>['./'+x,'./'+x+'?v='+VERSION]);
 const absolute=p=>new URL(p,self.registration.scope).href;
 const shellURLs=new Set(shell.map(absolute)),extraURLs=new Set(extras.map(absolute));
 const data=['data/index-rues.json','data/rues.geojson','data/arrondissements.geojson','data/contours-historiques.json'].map(absolute);
