@@ -1,7 +1,37 @@
 const CONTRIB='https://script.google.com/macros/s/AKfycbyIvwelPYYoxsm_7poiKNl1SJUieiZO4gu6KTiPoAbNLd7J03X3AzzHS8vCPlNpsyp4ag/exec';
 const EDIT_FIELDS={ORIGINE_NOM:'Origine du nom',HISTOIRE:'Histoire',ANCIENS_NOMS:'Autres noms',ANECDOTES:'Anecdotes'};
 let editing=null,busy=false,editorRequest=0,hdrStreetPhotoInput=null;
-async function contrib(body){const c=new AbortController();const timer=setTimeout(()=>c.abort(),30000);try{const r=await fetch(CONTRIB,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),credentials:'omit',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!d.success)throw Error(d.erreur||'Requête refusée');hdrInvalidateMutation(body);return d}finally{clearTimeout(timer)}}
+// V1.12.9.1 — only the idempotent read action can be retried automatically.
+// A publication with a lost response must never be replayed blindly.
+let editorReadController=null;
+function hdrContribError(message,retryable=false){const e=Error(message);e.retryable=retryable;return e}
+async function hdrContribOnce(body,signal){
+ if(signal?.aborted)throw hdrReadAbort();
+ const read=body.action==='lire',c=new AbortController(),cancel=()=>c.abort(),timer=setTimeout(cancel,read?12500:30000);
+ signal?.addEventListener('abort',cancel,{once:true});
+ try{
+  let r;try{r=await fetch(CONTRIB,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body),credentials:'omit',signal:c.signal})}
+  catch(e){if(signal?.aborted)throw hdrReadAbort();throw hdrContribError(c.signal.aborted?'Le serveur met trop de temps à répondre.':'Connexion au serveur interrompue.',true)}
+  if(signal?.aborted)throw hdrReadAbort();
+  if(!r.ok)throw hdrContribError('Le serveur ne répond pas correctement (HTTP '+r.status+').',r.status===408||r.status===429||r.status>=500);
+  let d;try{d=await r.json()}catch(e){if(signal?.aborted)throw hdrReadAbort();throw hdrContribError(c.signal.aborted?'Le serveur met trop de temps à répondre.':'Réponse du serveur illisible.',true)}
+  if(signal?.aborted)throw hdrReadAbort();
+  if(d?.success!==true){
+   const msg=String(d?.erreur||'Requête refusée.');
+   const transient=['OCCUPE','SERVEUR'].includes(d?.code)||/^Erreur serveur(?:[. ]|$)/i.test(msg.trim());
+   throw hdrContribError(msg,transient);
+  }
+  if(read&&(!d.champs||typeof d.revision!=='string'||!d.revision||!['ORIGINE_NOM','HISTOIRE','ANECDOTES','DATE_CREATION','DATE_DENOMINATION','ANCIENS_NOMS','LIEN_COMPLEMENTAIRE','SECTEURS'].every(k=>typeof d.champs[k]==='string')))throw hdrContribError('Réponse de la fiche incomplète.',true);
+  hdrInvalidateMutation(body);return d;
+ }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
+}
+async function contrib(body,{signal,onRetry}={}){
+ const read=body.action==='lire';
+ for(let i=0;;i++){
+  try{return await hdrContribOnce(body,signal)}
+  catch(e){if(signal?.aborted)throw hdrReadAbort();if(!read||i>=1||!e.retryable)throw e;onRetry?.();await hdrReadSleep(900,signal||new AbortController().signal)}
+ }
+}
 
 // A draft is private to this profile/device and street. Only an acknowledged
 // publication, an identical confirmed server state, or an explicit discard clears it.
@@ -41,17 +71,37 @@ function hdrEditorFields(champs){
  }
  if(typeof hdrOpenStreetPhotoManager==='function'){const manage=document.createElement('button');manage.type='button';manage.className='hdr-street-manage-photos';manage.textContent='Gérer les photographies';manage.onclick=()=>{if(!busy&&editing){const r=byId.get(editing.id);if(r)hdrOpenStreetPhotoManager(r)}};root.append(manage)}
 }
+async function hdrLoadEditor1291(r,key,request){
+ if(request!==editorRequest||!$('editor').open)return;
+ editorReadController?.abort();const controller=new AbortController();editorReadController=controller;
+ const current=()=>request===editorRequest&&$('editor').open&&!controller.signal.aborted;
+ $('editor-retry').hidden=true;$('editor-save').disabled=true;$('editor-status').textContent='Chargement de la fiche…';
+ try{
+  const d=await contrib({action:'lire',id:r.id_rue},{signal:controller.signal,onRetry:()=>{if(current())$('editor-status').textContent='Connexion interrompue ou serveur occupé. Nouvelle tentative…'}});
+  if(!current())return;
+  hdrEditorFields(d.champs);editing={id:r.id_rue,key,revision:d.revision,original:d.champs,attempted:false};$('editor-status').textContent='';$('editor-save').disabled=false;
+ }catch(e){
+  if(current()){
+   editing=null;$('editor-fields').replaceChildren();$('editor-photo-input').hidden=true;
+   $('editor-status').textContent='Chargement impossible : '+e.message.replace(/[. ]+$/,'')+'.';
+   $('editor-retry').hidden=false;
+  }
+ }finally{if(editorReadController===controller)editorReadController=null}
+}
 $('edit-rue').onclick=async()=>{
- if(!selected)return;const request=++editorRequest,r=selected,key=hdrDraftKey(r.id_rue);editing=null;hdrStreetPhotoInput=null;$('editor-photo-input').hidden=true;$('editor-title').textContent=r.nom;$('editor-fields').replaceChildren();$('editor-status').textContent='Chargement…';$('editor-save').disabled=true;$('editor-discard').hidden=true;$('editor').showModal();$('editor').scrollTop=0;
+ if(!selected||$('editor').open)return;const request=++editorRequest,r=selected,key=hdrDraftKey(r.id_rue);
+ editorReadController?.abort();editing=null;hdrStreetPhotoInput=null;$('editor-photo-input').hidden=true;$('editor-title').textContent=r.nom;$('editor-fields').replaceChildren();$('editor-status').textContent='Chargement…';$('editor-save').disabled=true;$('editor-discard').hidden=true;$('editor-retry').hidden=true;
+ $('editor-retry').onclick=()=>hdrLoadEditor1291(r,key,request);
+ $('editor').showModal();$('editor').scrollTop=0;
  const draft=hdrDraftRead(key);
  if(draft){let archived=false;const retired=['DATE_CREATION','LIEN_COMPLEMENTAIRE'].filter(k=>Object.hasOwn(draft.champs,k)&&draft.champs[k]!==draft.original[k]);if(retired.length){try{localStorage.setItem(key+':archives-v118',JSON.stringify({date:draft.date,champs:Object.fromEntries(retired.map(k=>[k,draft.champs[k]]))}));archived=true}catch(e){$('editor-status').textContent='Brouillon ancien non ouvert : stockage local indisponible. Réessaie après avoir libéré de l’espace.';return}}editing={id:r.id_rue,key,revision:draft.revision,original:draft.original,attempted:!!draft.attempted};hdrEditorFields(draft.champs);$('editor-status').textContent='Brouillon local récupéré. Les modifications ne sont pas encore confirmées en ligne.'+(archived?' Les modifications des champs retirés sont archivées sur cet appareil, sans publication.':'');$('editor-discard').hidden=false;$('editor-save').disabled=false;return}
- try{const d=await contrib({action:'lire',id:r.id_rue});if(request!==editorRequest||!$('editor').open)return;editing={id:r.id_rue,key,revision:d.revision,original:d.champs,attempted:false};hdrEditorFields(d.champs);$('editor-status').textContent='';$('editor-save').disabled=false}catch(e){if(request===editorRequest&&$('editor').open)$('editor-status').textContent='Chargement impossible : '+e.message+'. Ferme puis réessaie.'}
+ await hdrLoadEditor1291(r,key,request);
 };
 const hdrAutoDraft=()=>{if(editing&&!busy&&hdrDraftStore())$('editor-status').textContent=$('editor-discard').hidden?'':'Brouillon enregistré sur cet appareil.'};
 $('editor-fields').addEventListener('input',hdrAutoDraft);$('editor-fields').addEventListener('change',hdrAutoDraft);
 $('editor-x').onclick=$('editor-close').onclick=()=>{if(!busy){if(hdrStreetPhotoInput?.selected()&&!confirm('Les photos non publiées ne seront pas conservées en fermant. Fermer ?'))return;if(editing&&!hdrDraftStore()&&!confirm('Le brouillon local n’a pas pu être sauvegardé. Fermer quand même ?'))return;$('editor').close()}};
 $('editor').addEventListener('cancel',e=>{if(busy||hdrStreetPhotoInput?.selected()&&!confirm('Les photos non publiées seront retirées. Fermer ?')||editing&&!hdrDraftStore()&&!confirm('Le brouillon local n’a pas pu être sauvegardé. Fermer quand même ?'))e.preventDefault()});
-$('editor').addEventListener('close',()=>{editorRequest++;editing=null;hdrUpdateDraftBadge()});
+$('editor').addEventListener('close',()=>{if($('editor').open)return;editorRequest++;editorReadController?.abort();editorReadController=null;$('editor-retry').hidden=true;editing=null;hdrUpdateDraftBadge()});
 $('editor-discard').onclick=()=>{if(!editing||busy||!confirm('Supprimer définitivement ce brouillon de cet appareil ?'))return;try{localStorage.removeItem(editing.key)}catch(e){$('editor-status').textContent='Impossible de supprimer le brouillon.';return}editing=null;$('editor').close()};
 window.addEventListener('pagehide',()=>{if(editing&&!busy)hdrDraftStore()});
 function hdrMergeDraft(original,mine,remote){const keys=hdrChanged(original,mine),conflicts=keys.filter(k=>remote[k]!==original[k]&&remote[k]!==mine[k]);return {keys,conflicts,next:{...remote,...Object.fromEntries(keys.map(k=>[k,mine[k]]))}}}
@@ -64,7 +114,7 @@ $('editor-form').onsubmit=async e=>{
  busy=true;hdrStreetPhotoInput?.lock(true);$('editor-save').disabled=true;$('editor-close').disabled=true;$('editor-x').disabled=true;$('editor-discard').disabled=true;
  $('editor-status').textContent='Vérification de la dernière version en ligne…';
  try{
-  const fresh=await contrib({action:'lire',id:ed.id});
+  const fresh=await contrib({action:'lire',id:ed.id},{onRetry:()=>{$('editor-status').textContent='Vérification en ligne : nouvelle tentative…'}});
   const result=hdrMergeDraft(ed.original,mine,fresh.champs);
   if(result.conflicts.length){const details=result.conflicts.map(k=>{const title=EDIT_FIELDS[k]||'Secteurs associés';return title+'\nEn ligne : '+String(fresh.champs[k]||'(vide)').slice(0,350)+(String(fresh.champs[k]||'').length>350?'…':'')+'\nTon brouillon : '+String(mine[k]||'(vide)').slice(0,350)+(String(mine[k]||'').length>350?'…':'')}).join('\n\n');$('editor-status').textContent='Conflit de versions :\n'+result.conflicts.map(k=>(EDIT_FIELDS[k]||'Secteurs associés')+'\nVersion en ligne : '+String(fresh.champs[k]||'(vide)')+'\nTon brouillon : '+String(mine[k]||'(vide)')).join('\n\n');if(!confirm('La fiche a été modifiée depuis ton brouillon. Les champs suivants sont en conflit (extraits) :\n\n'+details+'\n\nUtiliser tes valeurs pour ces champs ? Les autres modifications en ligne seront conservées. Annuler conserve le brouillon.')){$('editor-status').textContent='Conflit : brouillon conservé. Compare les versions ci-dessous avant de réessayer.\n\n'+$('editor-status').textContent;return}}
   const same=Object.keys(result.next).every(k=>result.next[k]===fresh.champs[k]);
@@ -78,7 +128,7 @@ $('editor-form').onsubmit=async e=>{
   try{localStorage.removeItem(ed.key)}catch(e){console.warn('Brouillon confirmé mais nettoyage local impossible',e)}
   if(typeof result.next.SECTEURS==='string'){hdrApplySectors(ed.id,result.next.SECTEURS);refreshMap();render()}
   if(typeof hdrInfoUpdateStreet==='function')hdrInfoUpdateStreet(ed.id,result.next);editing=null;$('editor').close();if(selected?.id_rue===ed.id){loadFiche(selected,true);if(photos.length)hdrLoadStreetGallery(true)}
- }catch(err){const saved=hdrDraftStore(mine,ed.attempted);$('editor-status').textContent='Publication non confirmée : '+err.message+'. '+(saved?'Ton brouillon est conservé sur cet appareil. Réessaie ici ou rouvre la fiche plus tard.':'Stockage indisponible : copie tes modifications avant de fermer.')}
+ }catch(err){const saved=hdrDraftStore(mine,ed.attempted);$('editor-status').textContent='Publication non confirmée : '+err.message.replace(/[. ]+$/,'')+'. '+(saved?'Ton brouillon est conservé sur cet appareil. Réessaie ici ou rouvre la fiche plus tard.':'Stockage indisponible : copie tes modifications avant de fermer.')}
  finally{busy=false;hdrStreetPhotoInput?.lock(false);$('editor-save').disabled=false;$('editor-close').disabled=false;$('editor-x').disabled=false;$('editor-discard').disabled=false}
 };
 

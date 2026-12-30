@@ -721,3 +721,7 @@ body.map-screen #mapsearch-clear{color:#fff}
 /* Même emprise que les autres médailles, sans recouper le visuel intégral. */
 .reward-asset.hdr-poi-gold-medal{aspect-ratio:184/330}
 #stats .award-family .reward-asset.hdr-poi-gold-medal img,#award-art.hdr-poi-gold-medal #award-image{height:100%;width:100%;object-fit:fill}
+
+/* V1.12.9.1 — reprise du chargement, sans modification de la mise en page. */
+#editor-retry{display:block;width:min(100%,360px);margin:0 auto 16px;min-height:44px;background:#14263D;color:#FFFDF8;border:1px solid #14263D;border-radius:11px;font-weight:600}
+#editor-retry[hidden]{display:none!important}
