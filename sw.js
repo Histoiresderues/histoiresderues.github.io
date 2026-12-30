@@ -1,5 +1,5 @@
-const VERSION='1.12.7', CACHE='hdr-v'+VERSION;
-const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js','contribution-photo.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json'];
+const VERSION='1.12.8', CACHE='hdr-v'+VERSION;
+const shell=['./','./index.html',...['style.css','app.js','admin.js','successes.js','stats.js','patrimoine.js','infos.js','layers.js','contribution-photo.js','read-cache.js','alignement.js','balade.js'].map(x=>'./'+x+'?v='+VERSION),'./manifest.json'];
 const extras=['./icon-192.png','./icon-512.png'];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const shellURLs=new Set(shell.map(absolute)),extraURLs=new Set(extras.map(absolute));
