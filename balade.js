@@ -8,7 +8,18 @@
  const selectedSectors=()=>[...sectors.querySelectorAll('input:checked')].map(c=>c.value);
  function setStatus(s){status.textContent=s}
  function clearMini(){if(mini){mini.remove();mini=null}}
- function stopRoute(){if(activeLayer){activeLayer.remove();activeLayer=null} $('hdr-walk-end').hidden=true}
+ function stopRoute(){
+  if(activeLayer){activeLayer.remove();activeLayer=null}
+  $('hdr-walk-end').hidden=true;
+  const banner=$('mapstatus');
+  if(banner.querySelector('.hdr-walk-map-message'))banner.replaceChildren();
+ }
+ function showRouteBanner(){
+  const banner=$('mapstatus'),message=document.createElement('span'),close=document.createElement('button');
+  message.className='hdr-walk-map-message';message.textContent='Balade : '+route.stops.length+' étapes. Ouvre les POI à ton rythme.';
+  close.className='hdr-walk-map-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Terminer la balade');
+  close.onclick=stopRoute;banner.replaceChildren(message,close);
+ }
  function open(){
   if(!dlg.open)dlg.showModal();
   $('hdr-walk-gps').textContent=walkWatch!==null?'Arrêter le suivi GPS':'Suivre ma position (mode libre)';
@@ -79,6 +90,7 @@
   if(!route||!dlg.open||!window.L)return;clearMini();
   mini=L.map(preview,{zoomControl:false,attributionControl:true,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,touchZoom:false,preferCanvas:true});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · itinéraire IGN'}).addTo(mini);
+  mini.attributionControl?.setPrefix(false);
   const group=routeLayer(mini,route);mini.fitBounds(group.getBounds(),{padding:[25,25],maxZoom:17});mini.invalidateSize();
  }
  function display(m){
@@ -90,8 +102,21 @@
    const li=document.createElement('li'),num=document.createElement('span'),text=document.createElement('div'),b=document.createElement('button'),address=document.createElement('small'),desc=document.createElement('p');
    num.className='hdr-walk-number';num.textContent=i+1;b.type='button';b.textContent=p.nom;
    b.onclick=()=>{dlg.close();showPoi(p)};address.textContent=p.adresse;
-   const raw=String(p.description||p.histoire||'').trim();const first=raw.split(/(?<=[.!?])\s+/)[0];desc.textContent=first?(first.length>150?first.slice(0,147).trim()+'…':first):hdrPoiLabel(p.type);
-   text.append(b,address,desc);li.append(num,text);$('hdr-walk-list').append(li)
+   const raw=String(p.description||p.histoire||'').trim();
+   // Conserver une phrase entière, puis permettre de lire la suite mot pour mot.
+   let first=raw;
+   if(raw){
+    try{if(typeof Intl.Segmenter==='function'){const parts=new Intl.Segmenter('fr',{granularity:'sentence'}).segment(raw);first=parts[Symbol.iterator]().next().value.segment.trim()}else first=raw.split(/(?<=[.!?])\s+(?=[A-ZÀÂÇÉÈÊËÎÏÔÙÛÜŸ«“])/)[0]}
+    catch{first=raw}
+    // Une coupure après une abréviation courte n'est pas une accroche.
+    if(first.length<35&&first!==raw)first=raw;
+   }
+   desc.textContent=first||hdrPoiLabel(p.type);
+   text.append(b,address,desc);
+   if(first.length<raw.length){
+    const rest=raw.slice(first.length).trim();
+    if(rest){const details=document.createElement('details'),summary=document.createElement('summary'),extra=document.createElement('p');details.className='hdr-walk-more';summary.textContent='Lire la suite';extra.textContent=rest;details.append(summary,extra);text.append(details)}
+   }li.append(num,text);$('hdr-walk-list').append(li)
   });
   setStatus('');requestAnimationFrame(renderMini);output.scrollIntoView({block:'start',behavior:'smooth'});
  }
@@ -111,7 +136,7 @@
  $('hdr-walk-start').onclick=()=>{
   if(!route||!map)return;
   stopRoute();stopWalk();tab('carte');activeLayer=routeLayer(map,route);dlg.close();map.fitBounds(activeLayer.getBounds(),{padding:[50,50],maxZoom:17});
-  $('hdr-walk-end').hidden=false;$('mapstatus').textContent='Balade : '+route.stops.length+' étapes. Ouvre les POI à ton rythme.';
+  $('hdr-walk-end').hidden=false;showRouteBanner();
   // Existing POI filter is enabled only on deliberate start; discoveries remain manual.
   $('filter-poi').checked=true;hdrSaveFilters();renderPois();
  };

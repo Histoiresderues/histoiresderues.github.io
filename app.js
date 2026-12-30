@@ -60,7 +60,7 @@ async function loadFiche(r,force=false){
 
 function locate(r){if(!map||!layer)return;clearAddressMarker();tab('carte');if($('mapsector').value&&!r.secteurs.includes($('mapsector').value))$('mapsector').value='';highlighted=r.id_rue;refreshMap();const b=L.latLngBounds([]);layer.eachLayer(f=>{if(f.feature.properties.id_rue===r.id_rue)b.extend(f.getBounds())});if(b.isValid()){map.invalidateSize();map.fitBounds(b,{padding:[50,50],maxZoom:18});if(map.getZoom()<15)map.setZoom(15)}}
 function hdrUpdateStreetSources(){const el=$('street-sources');el.hidden=!$('street-text-sources').childElementCount&&!$('street-photo-sources').childElementCount;}
-// V1.12.8 — rattrapage en lecture seule, dédoublonné avec la progression locale.
+// V1.12.8.1 — rattrapage en lecture seule, dédoublonné avec la progression locale.
 let hdrAnecdoteSync={key:'',pending:false,last:0,ok:false};
 function hdrResetAnecdoteSync(){hdrAnecdoteSync={key:'',pending:false,last:0,ok:false};}
 function hdrAnecdoteSyncStatus(message){const el=$('anecdote-sync-status');if(el){el.textContent=message;el.hidden=!message;}}
@@ -184,7 +184,7 @@ $('nearby-dialog').addEventListener('close',()=>{nearbyRequest++});
 $('nearby-close').onclick=()=>$('nearby-dialog').close();$('layers-open').onclick=()=>$('layers-dialog').showModal();$('layers-close').onclick=()=>$('layers-dialog').close();const hdrFilterIds=['filter-seen','filter-unseen','filter-poi','filter-sector'];
 function hdrSaveFilters(){try{localStorage.setItem('hdr-map-filters-v1',JSON.stringify(Object.fromEntries(hdrFilterIds.map(id=>[id,$(id).checked]))))}catch(e){console.warn('Filtres : stockage indisponible',e)}}
 const hdrStoredFilters=hdrRead('hdr-map-filters-v1',{})||{};
-// V1.12.8 — migrate three independent toggles into one, preserving an explicit new preference.
+// V1.12.8.1 — migrate three independent toggles into one, preserving an explicit new preference.
 if(typeof hdrStoredFilters['filter-poi']!=='boolean')hdrStoredFilters['filter-poi']=['filter-info','filter-photo','filter-vestige'].some(id=>hdrStoredFilters[id]===true);
 for(const id of hdrFilterIds){$(id).checked=typeof hdrStoredFilters[id]==='boolean'?hdrStoredFilters[id]:id==='filter-seen';$(id).onchange=()=>{hdrSaveFilters();refreshMap();renderPois();if(map&&boundsLayer){if($('filter-sector').checked)boundsLayer.addTo(map);else boundsLayer.remove()}};}
 
@@ -248,9 +248,9 @@ function hdrFactCards(root,f){const grid=document.createElement('div');grid.clas
 (function(){function resize(){if(!matchMedia('(max-width:999px)').matches){document.documentElement.style.removeProperty('--hdr-viewport-height');return;}const h=Math.max(window.innerHeight,document.documentElement.clientHeight);if(h>0)document.documentElement.style.setProperty('--hdr-viewport-height',h+'px');}resize();window.addEventListener('resize',resize);window.addEventListener('pageshow',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));})();
 
 
-// V1.12.8 — independent remote version check, including iOS standalone.
+// V1.12.8.1 — independent remote version check, including iOS standalone.
 (function hdrUpdatePrompt(){
- const CURRENT='1.12.8', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
+ const CURRENT='1.12.8.1', sw='serviceWorker' in navigator?navigator.serviceWorker:null;
  const banner=$('hdr-update-banner'),title=$('hdr-update-title'),status=$('hdr-update-status'),now=$('hdr-update-now'),later=$('hdr-update-later'),manual=$('hdr-update-check'),manualStatus=$('hdr-update-check-status');
  let reg=null,available=null,dismissed=null,mode=null,working=false,checking=null,lastCheck=0,navigating=false;
  const parseVersion=v=>{const m=String(v??'').trim().match(/^v?(\d+(?:\.\d+){2,4})$/i);return m?m[1]:null};

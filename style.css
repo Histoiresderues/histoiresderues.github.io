@@ -79,7 +79,7 @@ nav svg{stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stro
 body.map-screen nav button{border:0;border-radius:16px;color:#F7F3E9;background:transparent;min-height:48px}
 body.map-screen nav button.active{background:#344a63;color:#fff}
 body.map-screen footer{display:none}
-body.map-screen .leaflet-bottom.leaflet-right{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+body.map-screen #map .leaflet-bottom.leaflet-right{bottom:calc(env(safe-area-inset-bottom) + 84px)}
 body.map-screen #maphint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 88px);left:10px;z-index:4;background:#fffdf8e8;border-radius:8px;padding:5px 8px;max-width:65%;pointer-events:none}
 body.map-screen .walk-controls button,body.map-screen .map-action{background:#14263D;color:#fff;border:1px solid #ffffff40;box-shadow:0 3px 12px #14263d44}
 body.map-screen .walk-controls button[aria-pressed=true]{background:#327a54;color:white}
@@ -155,7 +155,7 @@ body:not(.map-screen) footer{order:2;flex:none;padding:4px 6px;background:#fffdf
 body:not(.map-screen) nav{order:3;flex:none;padding-bottom:env(safe-area-inset-bottom,0px);background:#fffdf8}
 body.map-screen main,body.map-screen #carte,body.map-screen .map-wrap{height:100%;min-height:0}
 body.map-screen nav{position:absolute;bottom:max(4px,env(safe-area-inset-bottom,0px));}
-body.map-screen .leaflet-bottom.leaflet-right{bottom:calc(max(4px,env(safe-area-inset-bottom,0px)) + 74px)}
+body.map-screen #map .leaflet-bottom.leaflet-right{bottom:calc(max(4px,env(safe-area-inset-bottom,0px)) + 74px)}
 body.map-screen #maphint{bottom:calc(max(4px,env(safe-area-inset-bottom,0px)) + 98px)}
 }
 
@@ -167,7 +167,7 @@ html{height:100%;background:#fff;}
 body,body.map-screen{position:fixed;top:0;left:0;right:0;bottom:auto;height:var(--hdr-viewport-height,100dvh)!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;}
 body.map-screen main,body.map-screen #carte,body.map-screen .map-wrap,body.map-screen #map{height:100%!important;min-height:0!important;}
 body.map-screen nav{bottom:4px!important;}
-body.map-screen .leaflet-bottom.leaflet-right{bottom:78px!important;}
+body.map-screen #map .leaflet-bottom.leaflet-right{bottom:78px!important;}
 body.map-screen #maphint{bottom:102px!important;}
 body:not(.map-screen) nav{order:3;flex:none;padding-bottom:0!important;background:white;box-shadow:0 40px 0 40px white;}
 body:not(.map-screen) footer{order:2;flex:none;}
@@ -705,3 +705,19 @@ body.map-screen #mapsearch-clear{color:#fff}
 .hdr-align-details label{display:grid;gap:4px;margin:10px 0;font-size:13px}
 .hdr-align-details input{width:100%;max-width:100%;min-width:0}
 #hdr-align-preview{margin:12px 0}
+
+
+/* V1.12.8.1 — mini-carte, accroches complètes et arrêt de la balade. */
+#hdr-walk-map .leaflet-bottom.leaflet-right{bottom:0!important;right:0}
+#hdr-walk-map .leaflet-control-attribution{font-size:9px!important;line-height:1.2;padding:1px 3px;margin:0;background:#fffdf8e8;max-width:100%;white-space:normal}
+#hdr-walk-list .hdr-walk-more{margin-top:5px;border:0;padding:0;background:transparent}
+#hdr-walk-list .hdr-walk-more>summary{cursor:pointer;color:#536477;font-size:12px;font-weight:600}
+#hdr-walk-list .hdr-walk-more p{white-space:pre-line}
+#mapstatus:has(.hdr-walk-map-message){display:flex;align-items:center;gap:7px;justify-content:space-between}
+#mapstatus .hdr-walk-map-message{flex:1;min-width:0}
+#mapstatus .hdr-walk-map-close{pointer-events:auto;flex:0 0 32px;width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:8px;color:#14263D;background:transparent;font-size:24px;line-height:1;cursor:pointer}
+#mapstatus .hdr-walk-map-close:focus-visible{outline:2px solid #536477}
+
+/* Même emprise que les autres médailles, sans recouper le visuel intégral. */
+.reward-asset.hdr-poi-gold-medal{aspect-ratio:184/330}
+#stats .award-family .reward-asset.hdr-poi-gold-medal img,#award-art.hdr-poi-gold-medal #award-image{height:100%;width:100%;object-fit:fill}
